@@ -1,0 +1,4 @@
+* { box-sizing: border-box; }
+html, body, #root { margin: 0; height: 100%; overflow: hidden; background: #050816; }
+body { font: 15px/1.5 Manrope, system-ui, sans-serif; color: #fff; -webkit-font-smoothing: antialiased; }
+canvas { display: block; touch-action: none; }

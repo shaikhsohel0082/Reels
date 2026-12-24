@@ -7,6 +7,7 @@ Short creative-coding reels: flowers, trees, portraits and messages drawn entire
 | Project | What it is | Built with |
 | --- | --- | --- |
 | [christmas-tree-sentences](christmas-tree-sentences/) | A Christmas tree written with "Merry Christmas" in 26 languages | three.js |
+| [christmas-village](christmas-village/) | An endless snowy village you can walk through, and a reel where Santa's sleigh flies past the moon and writes "Merry Christmas" | React Three Fiber, Vite |
 | [code-sakura](code-sakura/) | A 3D cherry-blossom tree that grows out of code in 4 stages | three.js |
 | [gypsophila-golden](gypsophila-golden/) | A bunch of baby's breath growing under a golden light | three.js |
 | [her-garden](her-garden/) | A 20-second flight into a valley of flowers, from golden hour to night | React Three Fiber, Vite |
@@ -26,7 +27,7 @@ Short creative-coding reels: flowers, trees, portraits and messages drawn entire
 Open the project's folder and follow its README. Most projects run one of three ways:
 
 - **Single HTML file:** run `npm start` in the folder (it serves the page at http://localhost:5173), or open it with VS Code's Live Server. Some projects also ship a standalone HTML file you can double-click.
-- **Vite projects** (`her-garden`, `love-words-flower`, `particle-rose-bouquet`): run `npm start` to install dependencies and open the dev server.
+- **Vite projects** (`christmas-village`, `her-garden`, `love-words-flower`, `particle-rose-bouquet`): run `npm start` to install dependencies and open the dev server.
 - **Python projects** (`krishna-beats`, `sorry-teddy`): install the listed packages with `pip`, then run the script named in the README.
 
 Requirements: Node.js 18+ for the web projects, Python 3.10+ for the Python ones, and a recent Chrome or Edge for WebGL.
