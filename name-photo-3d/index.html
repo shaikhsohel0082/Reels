@@ -1,0 +1,682 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Your photo, written with your name · Sohel Shaikh</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        overflow: hidden;
+        background: #05060a;
+        font-family: system-ui, sans-serif;
+        color: #f1ecf6;
+      }
+      canvas {
+        display: block;
+        touch-action: none;
+      }
+      #ui {
+        position: fixed;
+        left: 12px;
+        top: 12px;
+        right: 12px;
+        display: flex;
+        flex-wrap: wrap;
+        gap: 8px;
+        z-index: 2;
+        pointer-events: none;
+      }
+      #ui > * {
+        pointer-events: auto;
+      }
+      button,
+      label.btn,
+      input {
+        background: #15131f;
+        color: #ffe2c4;
+        border: 1px solid #4d3f63;
+        border-radius: 8px;
+        padding: 7px 12px;
+        font-size: 13px;
+        cursor: pointer;
+        font-family: inherit;
+      }
+      input {
+        cursor: text;
+        width: 150px;
+        outline: none;
+      }
+      input:focus {
+        border-color: #ffb877;
+      }
+      #hint {
+        position: fixed;
+        left: 0;
+        right: 0;
+        bottom: 34px;
+        text-align: center;
+        font-size: 13px;
+        opacity: 0.6;
+        pointer-events: none;
+        transition: opacity 0.6s;
+      }
+      body.drag::after {
+        content: "Drop the photo";
+        position: fixed;
+        inset: 10px;
+        border: 2px dashed #ffb877;
+        border-radius: 16px;
+        display: grid;
+        place-items: center;
+        font-size: 22px;
+        color: #ffe2c4;
+        background: #05060acc;
+        z-index: 5;
+      }
+      #credit {
+        position: fixed;
+        right: 12px;
+        bottom: 10px;
+        color: #f6eee6;
+        font-size: 12px;
+        opacity: 0.55;
+      }
+    </style>
+    <script type="importmap">
+      {
+        "imports": {
+          "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+          "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"
+        }
+      }
+    </script>
+  </head>
+  <body>
+    <div id="ui">
+      <input
+        id="name"
+        placeholder="Type a name"
+        maxlength="40"
+        aria-label="Name"
+      />
+      <label class="btn"
+        >📷 Choose a photo<input id="file" type="file" accept="image/*" hidden
+      /></label>
+      <button id="replay">✨ Build it again</button>
+      <button id="save">Save PNG</button>
+    </div>
+    <div id="hint">
+      Type a name and choose a photo (or drop one here). Drag to look around,
+      scroll to zoom.
+    </div>
+    <div id="credit">made by <a href="https://www.instagram.com/codemeetsaura/" target="_blank" rel="noopener" style="color:inherit;text-decoration:none">Sohel Shaikh · @CodeMeetsAura</a></div>
+    <script type="module">
+      // Any photo, rebuilt in 3D using only a name.
+      // You type a name and choose a photo. The name is written thousands of times, and every letter takes the exact
+      // colours of the photo underneath it. The names fly in from the centre outwards and land flat like a print.
+      // Then the picture lifts off into a 3D relief (bright parts come forward), the camera swings round it,
+      // and a wave of light runs over it now and then.
+      // Drag to look around, scroll to zoom. R replay · Space pause · F fullscreen. You can also drop a photo onto the page.
+      // The address can carry the name and a photo: ?name=Aanya&photo=me.jpg (the photo must sit next to this file).
+      // by Sohel Shaikh (instagram.com/codemeetsaura) — a simple starter version, change anything you like.
+      import * as THREE from "three";
+      import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+      import { EffectComposer } from "three/addons/postprocessing/EffectComposer.js";
+      import { RenderPass } from "three/addons/postprocessing/RenderPass.js";
+      import { UnrealBloomPass } from "three/addons/postprocessing/UnrealBloomPass.js";
+      import { OutputPass } from "three/addons/postprocessing/OutputPass.js";
+
+      // ---------------------------------------------------------------- settings
+      const NAME = "Your Name"; // used until someone types a name
+      const ROWS = 120; // lines of the name from top to bottom: more = more detail (and more words)
+      const SIZE = 10; // world size of the photo's longer side
+      const TEXT_SCALE = 1.12; // text height compared to the line spacing (above 1 = lines touch, the photo looks fuller)
+      const GAP = 0.22; // space between two names, in text heights
+      const FONT =
+        '800 120px "Segoe UI", Inter, "Noto Sans", system-ui, sans-serif'; // heavy letters carry more colour
+      const DEPTH = 1.8; // how far the bright parts of the photo come forward
+      const BULGE = 0.9; // a soft pillow curve, so even a flat photo has a 3D shape
+      const INVERT_DEPTH = false; // true: dark parts come forward instead
+      const BRIGHTNESS = 1.08; // colour of the letters = photo colour × this
+      const BUILD_START = 0.4; // seconds before the first name flies in
+      const BUILD_TIME = 6; // seconds for all the names to land
+      const FLY_TIME = 1.8; // how long one name flies
+      const RISE_TIME = 2.6; // the flat print lifting into 3D
+      const SWEEP_EVERY = 7; // seconds between waves of light (0 = never)
+      const BLOOM = 0.35; // glow on the brightest parts only
+      const DUST = 1800; // floating motes in the photo's colours
+      const PHOTO_PX = 1024; // the photo is scaled down to this before use
+      const BG = 0x05060a;
+
+      // ---------------------------------------------------------------- helpers
+      const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+      const sm = (a, b, x) => {
+        const t = clamp((x - a) / (b - a), 0, 1);
+        return t * t * (3 - 2 * t);
+      };
+      let seed = 7;
+      const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647; // same result every load
+      const q = new URLSearchParams(location.search);
+      const $ = (id) => document.getElementById(id);
+
+      // ---------------------------------------------------------------- scene
+      const renderer = new THREE.WebGLRenderer({
+        antialias: true,
+        preserveDrawingBuffer: true,
+      });
+      renderer.setPixelRatio(Math.min(2, devicePixelRatio));
+      renderer.setSize(innerWidth, innerHeight);
+      document.body.appendChild(renderer.domElement);
+      const scene = new THREE.Scene();
+      scene.background = new THREE.Color(BG);
+      const camera = new THREE.PerspectiveCamera(
+        35,
+        innerWidth / innerHeight,
+        0.05,
+        400,
+      );
+      const controls = new OrbitControls(camera, renderer.domElement);
+      controls.enableDamping = true;
+      controls.target.set(0, 0, 0);
+      let userMoved = false;
+      controls.addEventListener("start", () => {
+        userMoved = true;
+      }); // after a drag the camera is yours
+      const composer = new EffectComposer(renderer);
+      composer.addPass(new RenderPass(scene, camera));
+      const bloom = new UnrealBloomPass(
+        new THREE.Vector2(innerWidth, innerHeight),
+        BLOOM,
+        0.4,
+        0.82,
+      );
+      composer.addPass(bloom);
+      composer.addPass(new OutputPass());
+
+      let Ww = SIZE,
+        Hw = SIZE,
+        DIST = 20; // the photo's size in the world, and the camera distance that fits it
+      function fitCamera() {
+        // the whole photo in frame, on a phone (portrait) as well as a laptop
+        const tv = Math.tan((camera.fov * Math.PI) / 360);
+        DIST = Math.max(
+          (Hw * 1.18) / (2 * tv),
+          (Ww * 1.12) / (2 * tv * camera.aspect),
+        );
+      }
+      function onResize() {
+        camera.aspect = innerWidth / innerHeight;
+        camera.updateProjectionMatrix();
+        fitCamera();
+        renderer.setSize(innerWidth, innerHeight);
+        composer.setSize(innerWidth, innerHeight);
+      }
+      addEventListener("resize", onResize);
+
+      // shared uniforms: one U.uT.value = t drives every shader
+      const U = {
+        uT: { value: 0 },
+        uFly: { value: FLY_TIME },
+        uH: { value: 0.1 },
+        uRise: { value: 0 },
+        uWave: { value: 0 },
+        uSweep: { value: 9 },
+        uBright: { value: BRIGHTNESS },
+        uMap: { value: null },
+        uPhoto: { value: null },
+        uSize: { value: new THREE.Vector2(SIZE, SIZE) },
+        uDust: { value: 0 },
+        uPx: { value: renderer.getPixelRatio() },
+      };
+
+      // ---------------------------------------------------------------- the demo photo (until someone chooses theirs): a sunset
+      function demoPhoto() {
+        const c = document.createElement("canvas");
+        c.width = 900;
+        c.height = 1100;
+        const x = c.getContext("2d");
+        let g = x.createLinearGradient(0, 0, 0, 700);
+        [
+          [0, "#140c3a"],
+          [0.35, "#5a2377"],
+          [0.65, "#e2466a"],
+          [0.88, "#ff8a4c"],
+          [1, "#ffc46b"],
+        ].forEach(([s, col]) => g.addColorStop(s, col));
+        x.fillStyle = g;
+        x.fillRect(0, 0, 900, 700);
+        g = x.createRadialGradient(450, 600, 0, 450, 600, 210);
+        g.addColorStop(0, "#fffbe0");
+        g.addColorStop(0.55, "#ffd36e");
+        g.addColorStop(1, "rgba(255,150,80,0)");
+        x.fillStyle = g;
+        x.beginPath();
+        x.arc(450, 600, 210, 0, 7);
+        x.fill();
+        x.fillStyle = "#2a1145";
+        x.beginPath();
+        x.moveTo(0, 700); // hills
+        for (let i = 0; i <= 900; i += 30)
+          x.lineTo(i, 640 - 70 * Math.sin(i / 140) - 40 * Math.sin(i / 53 + 1));
+        x.lineTo(900, 700);
+        x.fill();
+        g = x.createLinearGradient(0, 700, 0, 1100);
+        g.addColorStop(0, "#6b2a6e");
+        g.addColorStop(1, "#0d0a24");
+        x.fillStyle = g;
+        x.fillRect(0, 700, 900, 400);
+        for (let y = 710; y < 1100; y += 14) {
+          // the sun on the water
+          const w =
+            220 * (1 - (y - 700) / 520) * (0.6 + 0.4 * Math.sin(y * 0.7));
+          x.fillStyle = `rgba(255,200,110,${0.75 * (1 - (y - 700) / 400)})`;
+          x.fillRect(450 - w / 2, y, w, 5);
+        }
+        return c;
+      }
+
+      // ---------------------------------------------------------------- build: the photo + the name → thousands of coloured names
+      let words = null,
+        glow = null,
+        photo = null,
+        built = 0;
+      function currentName() {
+        return ($("name").value.trim() || NAME).replace(/\s+/g, " ");
+      }
+
+      function build(img) {
+        photo = img;
+        seed = 7;
+        const iw = img.naturalWidth || img.width,
+          ih = img.naturalHeight || img.height;
+        // the photo as a texture
+        const s = Math.min(1, PHOTO_PX / Math.max(iw, ih)),
+          pc = document.createElement("canvas");
+        pc.width = Math.round(iw * s);
+        pc.height = Math.round(ih * s);
+        pc.getContext("2d").drawImage(img, 0, 0, pc.width, pc.height);
+        U.uPhoto.value?.dispose();
+        const pt = new THREE.CanvasTexture(pc);
+        pt.colorSpace = THREE.SRGBColorSpace;
+        pt.anisotropy = 8;
+        U.uPhoto.value = pt;
+        const asp = iw / ih;
+        Ww = asp >= 1 ? SIZE : SIZE * asp;
+        Hw = asp >= 1 ? SIZE / asp : SIZE;
+        U.uSize.value.set(Ww, Hw);
+        fitCamera();
+        // a small blurred copy tells each name how far to come forward
+        const lw = Math.max(2, Math.round(64 * Math.min(1, asp))),
+          lh = Math.max(2, Math.round(64 * Math.min(1, 1 / asp)));
+        const lc = document.createElement("canvas");
+        lc.width = lw;
+        lc.height = lh;
+        const lx = lc.getContext("2d", { willReadFrequently: true });
+        lx.filter = "blur(1.5px)";
+        lx.drawImage(img, 0, 0, lw, lh);
+        const L = lx.getImageData(0, 0, lw, lh).data;
+        const lumPx = (x, y) => {
+          const i = (clamp(y, 0, lh - 1) * lw + clamp(x, 0, lw - 1)) * 4;
+          return (0.299 * L[i] + 0.587 * L[i + 1] + 0.114 * L[i + 2]) / 255;
+        };
+        const lumAt = (u, v) => {
+          // bilinear, v = 0 at the bottom
+          const x = clamp(u, 0, 1) * (lw - 1),
+            y = (1 - clamp(v, 0, 1)) * (lh - 1),
+            x0 = Math.floor(x),
+            y0 = Math.floor(y),
+            fx = x - x0,
+            fy = y - y0;
+          return (
+            (lumPx(x0, y0) * (1 - fx) + lumPx(x0 + 1, y0) * fx) * (1 - fy) +
+            (lumPx(x0, y0 + 1) * (1 - fx) + lumPx(x0 + 1, y0 + 1) * fx) * fy
+          );
+        };
+        const depthAt = (u, v) => {
+          const l = INVERT_DEPTH ? 1 - lumAt(u, v) : lumAt(u, v),
+            dx = (u - 0.5) * 2,
+            dy = (v - 0.5) * 2;
+          return (
+            DEPTH * (l - 0.5) +
+            BULGE * Math.max(0, 1 - 0.5 * (dx * dx + dy * dy))
+          );
+        };
+
+        // the name drawn once into a texture
+        const text = currentName(),
+          FPX = 120,
+          CH = 140;
+        const ac = document.createElement("canvas"),
+          ax = ac.getContext("2d");
+        ax.font = FONT;
+        const tw = Math.ceil(ax.measureText(text).width) + 8;
+        ac.width = tw;
+        ac.height = CH;
+        ax.font = FONT;
+        ax.fillStyle = "#fff";
+        ax.textBaseline = "alphabetic";
+        ax.fillText(text, 4, FPX * 0.88);
+        U.uMap.value?.dispose();
+        const at = new THREE.CanvasTexture(ac);
+        at.anisotropy = 8;
+        U.uMap.value = at;
+
+        // lay the name in rows over the photo
+        const pitch = Hw / ROWS,
+          h = pitch * TEXT_SCALE,
+          w = (tw / CH) * h;
+        U.uH.value = h;
+        const D = [];
+        for (let r = 0; r < ROWS; r++) {
+          const y = Hw / 2 - (r + 0.5) * pitch,
+            v = (y + Hw / 2) / Hw;
+          for (let x = -Ww / 2 - rnd() * w; x < Ww / 2; x += w + GAP * h) {
+            // the last name runs off the edge and is clipped there
+            const cx = x + w / 2,
+              u0 = (x + Ww / 2) / Ww,
+              u1 = u0 + w / Ww;
+            const dn = Math.hypot(cx / (Ww / 2), y / (Hw / 2)) / Math.SQRT2; // 0 centre .. 1 corner
+            D.push({
+              cx,
+              y,
+              u0,
+              v0: v - h / Hw / 2,
+              du: w / Ww,
+              dv: h / Hw,
+              dl: depthAt(u0, v),
+              dr: depthAt(u1, v),
+              start:
+                BUILD_START + dn * BUILD_TIME * 0.8 + rnd() * BUILD_TIME * 0.2,
+            });
+          }
+        }
+
+        // one instanced quad per name; the GPU flies them in and lifts them into 3D
+        const n = D.length,
+          base = new THREE.PlaneGeometry(1, 1),
+          geo = new THREE.InstancedBufferGeometry();
+        geo.index = base.index;
+        geo.setAttribute("position", base.getAttribute("position"));
+        geo.setAttribute("uv", base.getAttribute("uv"));
+        const iPos = new Float32Array(n * 3),
+          iFrom = new Float32Array(n * 3),
+          iImg = new Float32Array(n * 4),
+          iMeta = new Float32Array(n * 4);
+        D.forEach((d, i) => {
+          iPos.set([d.cx, d.y, 0], i * 3);
+          const z = rnd() * 2 - 1,
+            a = rnd() * 6.2832,
+            rr = Math.sqrt(1 - z * z),
+            R = 22 + rnd() * 18; // a cloud all around
+          iFrom.set(
+            [rr * Math.cos(a) * R, z * R * 0.7, rr * Math.sin(a) * R],
+            i * 3,
+          );
+          iImg.set([d.u0, d.v0, d.du, d.dv], i * 4);
+          iMeta.set([w, d.start, d.dl, d.dr], i * 4);
+        });
+        for (const [k, arr, sz] of [
+          ["iPos", iPos, 3],
+          ["iFrom", iFrom, 3],
+          ["iImg", iImg, 4],
+          ["iMeta", iMeta, 4],
+        ])
+          geo.setAttribute(k, new THREE.InstancedBufferAttribute(arr, sz));
+        geo.instanceCount = n;
+        if (words) {
+          scene.remove(words);
+          words.geometry.dispose();
+        }
+        words = new THREE.Mesh(geo, wordsMat);
+        words.frustumCulled = false;
+        scene.add(words);
+
+        // a soft halo of the photo's own colours behind it
+        const gc = document.createElement("canvas");
+        gc.width = Math.round(128 * Math.min(1, asp));
+        gc.height = Math.round(128 * Math.min(1, 1 / asp));
+        const gx = gc.getContext("2d");
+        gx.filter = "blur(8px)";
+        gx.drawImage(img, 0, 0, gc.width, gc.height);
+        gx.filter = "none";
+        gx.globalCompositeOperation = "destination-in";
+        gx.setTransform(
+          gc.width / 2,
+          0,
+          0,
+          gc.height / 2,
+          gc.width / 2,
+          gc.height / 2,
+        ); // an oval fade that fits the photo, no hard edges
+        const rg = gx.createRadialGradient(0, 0, 0, 0, 0, 1);
+        rg.addColorStop(0, "rgba(0,0,0,1)");
+        rg.addColorStop(1, "rgba(0,0,0,0)");
+        gx.fillStyle = rg;
+        gx.fillRect(-1, -1, 2, 2);
+        if (glow) {
+          scene.remove(glow);
+          glow.material.map.dispose();
+          glow.material.dispose();
+        }
+        const gt = new THREE.CanvasTexture(gc);
+        gt.colorSpace = THREE.SRGBColorSpace;
+        glow = new THREE.Mesh(
+          new THREE.PlaneGeometry(Ww * 1.7, Hw * 1.7),
+          new THREE.MeshBasicMaterial({
+            map: gt,
+            transparent: true,
+            opacity: 0,
+            blending: THREE.AdditiveBlending,
+            depthWrite: false,
+          }),
+        );
+        glow.position.z = -2.5;
+        scene.add(glow);
+
+        replay();
+        built++;
+        $("hint").style.opacity = 0;
+        console.info(`[name-photo-3d] "${text}" × ${n} · photo ${iw}×${ih}`);
+        return n;
+      }
+
+      const wordsMat = new THREE.ShaderMaterial({
+        uniforms: U,
+        side: THREE.DoubleSide,
+        vertexShader: /* glsl */ `
+    attribute vec3 iPos, iFrom; attribute vec4 iImg, iMeta;   // iMeta: width, landing start, depth at left end, depth at right end
+    uniform float uT, uFly, uH, uRise, uWave;
+    varying vec2 vUv, vImg; varying float vFlash;
+    void main(){
+      float k = clamp((uT - iMeta.y) / uFly, 0.0, 1.0), e = 1.0 - pow(1.0 - k, 3.0);   // this name's own journey
+      vec3 O = iFrom, P = iPos;
+      vec3 C = mix(O, P, 0.5) + vec3(-(P - O).y, (P - O).x, 0.0) * 0.3 + vec3(0.0, 0.0, 8.0);   // a curved path, not a straight line
+      vec3 c = (1.0 - e) * (1.0 - e) * O + 2.0 * (1.0 - e) * e * C + e * e * P;
+      float ang = (1.0 - e) * (fract(iMeta.y * 7.31) - 0.5) * 8.0;                      // it spins while it flies
+      vec2 qd = vec2(position.x * iMeta.x, position.y * uH);
+      qd = mat2(cos(ang), sin(ang), -sin(ang), cos(ang)) * qd;
+      vec3 wp = c + vec3(qd, 0.0);
+      float d = mix(iMeta.z, iMeta.w, position.x + 0.5);                                // the relief, smooth along the word
+      wp.z += d * uRise * e + uWave * 0.12 * sin(uT * 1.3 - length(iPos.xy) * 0.7);    // ...and a slow breathing wave
+      vUv = uv; vImg = iImg.xy + uv * iImg.zw;
+      float land = uT - iMeta.y - uFly; vFlash = land > 0.0 ? exp(-land / 0.3) : 0.6 * k;   // warm flash as it lands
+      gl_Position = projectionMatrix * viewMatrix * vec4(wp, 1.0);
+    }`,
+        fragmentShader: /* glsl */ `
+    uniform sampler2D uMap, uPhoto; uniform float uBright, uSweep, uT;
+    varying vec2 vUv, vImg; varying float vFlash;
+    void main(){
+      if (vImg.x < 0.0 || vImg.x > 1.0 || vImg.y < 0.0 || vImg.y > 1.0) discard;          // clipped at the photo's edge
+      float x = gl_FrontFacing ? vUv.x : 1.0 - vUv.x;                                       // readable from behind too
+      if (texture2D(uMap, vec2(x, vUv.y)).a < 0.4) discard;                                 // only the letters
+      vec3 col = texture2D(uPhoto, vImg).rgb * uBright + 0.004;                             // the photo's exact colour here
+      float s = vImg.x * 0.8 + vImg.y * 0.6;
+      col += vec3(1.0, 0.93, 0.8) * exp(-pow((s - uSweep) / 0.05, 2.0)) * 0.55;            // wave of light
+      col = mix(col, vec3(1.0, 0.86, 0.66), clamp(vFlash, 0.0, 1.0) * 0.85);
+      gl_FragColor = vec4(col, 1.0);
+    }`,
+      });
+      // names that have not set off yet sit far away in the cloud: hide them until they start
+      wordsMat.vertexShader = wordsMat.vertexShader.replace(
+        "vec3 O = iFrom",
+        "if (uT < iMeta.y) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }\n      vec3 O = iFrom",
+      );
+
+      // ---------------------------------------------------------------- dust in the photo's colours
+      const dp = new Float32Array(DUST * 3),
+        ds = new Float32Array(DUST);
+      for (let i = 0; i < DUST; i++) {
+        dp.set(
+          [(rnd() - 0.5) * 1.5, (rnd() - 0.5) * 1.5, -3 + rnd() * 7],
+          i * 3,
+        );
+        ds[i] = rnd();
+      }
+      const dg = new THREE.BufferGeometry();
+      dg.setAttribute("position", new THREE.BufferAttribute(dp, 3));
+      dg.setAttribute("seed", new THREE.BufferAttribute(ds, 1));
+      const dust = new THREE.Points(
+        dg,
+        new THREE.ShaderMaterial({
+          uniforms: U,
+          transparent: true,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+          vertexShader: /* glsl */ `attribute float seed; uniform float uT, uPx; uniform vec2 uSize; varying vec2 vUv; varying float vA;
+    void main(){ vec3 p = position * vec3(uSize, 1.0);
+      p.y += sin(uT * 0.25 + seed * 40.0) * 0.5; p.x += sin(uT * 0.21 + seed * 31.0) * 0.4; p.z += sin(uT * 0.3 + seed * 17.0) * 0.3;
+      vUv = clamp(p.xy / uSize + 0.5, 0.0, 1.0);
+      vec4 mv = modelViewMatrix * vec4(p, 1.0); gl_PointSize = (1.5 + seed * 3.0) * uPx * (16.0 / -mv.z);
+      vA = 0.3 + 0.7 * pow(0.5 + 0.5 * sin(uT * (0.6 + seed) + seed * 60.0), 2.0); gl_Position = projectionMatrix * mv; }`,
+          fragmentShader: /* glsl */ `uniform sampler2D uPhoto; uniform float uDust; varying vec2 vUv; varying float vA;
+    void main(){ float d = length(gl_PointCoord - 0.5); vec3 c = texture2D(uPhoto, vUv).rgb + 0.15;
+      gl_FragColor = vec4(c * smoothstep(0.5, 0.0, d) * vA * uDust * 0.6, 1.0); }`,
+        }),
+      );
+      dust.frustumCulled = false;
+      scene.add(dust);
+
+      // ---------------------------------------------------------------- animate
+      // setTime(t) draws the moment t seconds into the story.
+      const DONE = BUILD_START + BUILD_TIME + FLY_TIME,
+        HOLD = DONE + RISE_TIME;
+      function setTime(t) {
+        U.uT.value = t;
+        const rise = sm(DONE - 0.4, DONE - 0.4 + RISE_TIME, t);
+        U.uRise.value = rise;
+        U.uWave.value = sm(HOLD, HOLD + 2, t);
+        U.uDust.value = sm(DONE - 1, HOLD, t);
+        if (glow)
+          glow.material.opacity = 0.08 * sm(BUILD_START, DONE, t) + 0.2 * rise;
+        const ph =
+          SWEEP_EVERY > 0 && t > HOLD ? ((t - HOLD) % SWEEP_EVERY) / 1.8 : 9;
+        U.uSweep.value = ph <= 1 ? -0.2 + ph * 1.8 : 9;
+        if (!userMoved) {
+          // the cinematic camera: straight on while it builds, then it swings to show the depth
+          const s = Math.max(0, t - DONE + 0.4),
+            az = 0.55 * Math.sin(0.33 * s) * rise,
+            el = 0.05 + 0.12 * rise;
+          const dist = DIST * (1.12 - 0.05 * sm(0, DONE, t) - 0.05 * rise);
+          camera.position.set(
+            Math.sin(az) * Math.cos(el) * dist,
+            Math.sin(el) * dist,
+            Math.cos(az) * Math.cos(el) * dist,
+          );
+          camera.lookAt(controls.target);
+        }
+        controls.update();
+        composer.render();
+      }
+      window.setTime = setTime;
+
+      let t0 = performance.now() - (parseFloat(q.get("t")) || 0) * 1000; // ?t=9 starts 9 s in, &pause freezes there
+      let paused = q.has("pause"),
+        pausedAt = parseFloat(q.get("t")) || 0;
+      function replay() {
+        t0 = performance.now();
+        pausedAt = 0;
+        userMoved = false;
+      }
+      const now = () => (paused ? pausedAt : (performance.now() - t0) / 1000);
+      renderer.setAnimationLoop(() => setTime(now()));
+
+      // ---------------------------------------------------------------- controls: name, photo, replay, save
+      function loadFile(f) {
+        if (!f || !f.type.startsWith("image/")) return;
+        const img = new Image();
+        img.onload = () => {
+          build(img);
+          URL.revokeObjectURL(img.src);
+        };
+        img.src = URL.createObjectURL(f);
+      }
+      $("file").onchange = (e) => loadFile(e.target.files[0]);
+      let typing;
+      $("name").oninput = () => {
+        clearTimeout(typing);
+        typing = setTimeout(() => build(photo), 450);
+      }; // rebuild after a short pause in typing
+      $("replay").onclick = replay;
+      $("save").onclick = () => {
+        composer.render();
+        const a = document.createElement("a");
+        a.download = `${currentName().replace(/[^\p{L}\p{N}]+/gu, "-")}-3d.png`;
+        a.href = renderer.domElement.toDataURL("image/png");
+        a.click();
+      };
+      addEventListener("dragover", (e) => {
+        e.preventDefault();
+        document.body.classList.add("drag");
+      });
+      addEventListener("dragleave", (e) => {
+        if (!e.relatedTarget) document.body.classList.remove("drag");
+      });
+      addEventListener("drop", (e) => {
+        e.preventDefault();
+        document.body.classList.remove("drag");
+        loadFile(e.dataTransfer.files[0]);
+      });
+      addEventListener("keydown", (e) => {
+        if (e.target.tagName === "INPUT") return; // typing a name never triggers a shortcut
+        if (e.key === "r" || e.key === "R") replay();
+        else if (e.key === " ") {
+          e.preventDefault();
+          if (paused) t0 = performance.now() - pausedAt * 1000;
+          else pausedAt = now();
+          paused = !paused;
+        } else if (e.key === "f" || e.key === "F")
+          document.fullscreenElement
+            ? document.exitFullscreen()
+            : document.documentElement.requestFullscreen();
+      });
+
+      // ---------------------------------------------------------------- start: ?name= and ?photo= from the address, else the demo sunset
+      if (q.get("name")) $("name").value = q.get("name");
+      onResize();
+      const startT = parseFloat(q.get("t")) || 0;
+      if (q.get("photo")) {
+        const img = new Image();
+        img.crossOrigin = "anonymous";
+        img.onload = () => {
+          build(img);
+          t0 -= startT * 1000;
+          pausedAt = startT;
+        };
+        img.onerror = () => {
+          build(demoPhoto());
+          t0 -= startT * 1000;
+          pausedAt = startT;
+        };
+        img.src = q.get("photo");
+      } else {
+        build(demoPhoto());
+        t0 -= startT * 1000;
+        pausedAt = startT;
+        $("hint").style.opacity = 0.6;
+      }
+    </script>
+  </body>
+</html>

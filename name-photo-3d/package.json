@@ -1,0 +1,6 @@
+{
+  "name": "name-photo-3d",
+  "private": true,
+  "description": "Any photo rebuilt in 3D using only a name, in the photo's own colours. By Sohel Shaikh (instagram.com/codemeetsaura)",
+  "scripts": { "start": "npx --yes serve -l 5173 ." }
+}
