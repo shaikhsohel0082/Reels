@@ -1,0 +1,6 @@
+{
+  "name": "new-year-fireworks",
+  "private": true,
+  "description": "2026 counts down and bursts into fireworks written with \"Happy New Year\" in many languages, then becomes 2027. By @CodeMeetsAura",
+  "scripts": { "start": "npx --yes serve -l 5173 ." }
+}

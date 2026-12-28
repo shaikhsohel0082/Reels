@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>New Year fireworks · @CodeMeetsAura</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/dm-serif-display@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/great-vibes@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5/500-italic.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/manrope@5/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5/400.css">
+<style>
+  html, body { margin: 0; height: 100%; background: #04050c; overflow: hidden; color: #fff; }
+  #stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; }
+  #view { position: absolute; left: 0; top: 0; overflow: hidden; }
+  #view canvas { display: block; width: 100% !important; height: 100% !important; touch-action: none; }
+  .over { position: absolute; left: 0; right: 0; text-align: center; pointer-events: none; }
+  #shade { top: 0; height: 440px; background: linear-gradient(rgba(4,5,14,.94), rgba(4,5,14,.8) 55%, transparent); opacity: 0; }
+  #title { top: 84px; opacity: 0; padding: 0 30px; text-shadow: 0 2px 20px rgba(0,0,10,.7); }
+  #title b { display: block; font: 600 50px/1.04 "Cormorant Garamond", serif; }
+  #title i { display: block; font: italic 500 32px/1.15 "Cormorant Garamond", serif; margin-top: 10px; }
+  #clock { top: 50px; font: 600 17px Manrope, sans-serif; letter-spacing: 4px; opacity: 0; font-variant-numeric: tabular-nums; text-shadow: 0 1px 8px #000; }
+  #credit { bottom: 18px; font: 600 16px Manrope, sans-serif; letter-spacing: 1.5px; color: rgba(255,255,255,.62); text-shadow: 0 1px 6px #000; }
+  #ui { position: fixed; left: 14px; top: 14px; display: none; gap: 12px; align-items: center; font: 600 13px Manrope, sans-serif; color: #cfc6b4; z-index: 2; }
+  #ui button { font: inherit; color: #ffe2a8; background: #15121e; border: 1px solid #57482f; border-radius: 8px; padding: 8px 13px; cursor: pointer; }
+  #ui button:hover { background: #241c2a; } #ui button:focus-visible { outline: 2px solid #ffe2a8; outline-offset: 2px; }
+  #ed { position: absolute; left: 14px; right: 14px; top: 866px; height: 400px; box-sizing: border-box; border-radius: 12px; background: #0b0c10; border: 1px solid rgba(255,255,255,.09); overflow: hidden; font-family: 'JetBrains Mono', monospace; display: none; }
+  #ed .bar { height: 30px; display: flex; align-items: center; gap: 7px; padding: 0 12px; background: #0f1015; font-size: 11px; color: #7a7f94; }
+  #ed .bar i { width: 9px; height: 9px; border-radius: 50%; } #ed .bar span { margin-left: auto; }
+  #tabs { display: flex; height: 32px; border-bottom: 1px solid rgba(255,255,255,.06); font-size: 13px; color: #7d8296; }
+  #tabs div { padding: 0 16px; display: flex; align-items: center; } #tabs .on { color: #fff; background: #14151c; box-shadow: inset 0 -2px 0 #ffc45a; }
+  #code { padding: 12px 0; font: 17px/27px 'JetBrains Mono', monospace; white-space: pre; color: #d4d6e0; }
+  #code .n { display: inline-block; width: 38px; text-align: right; margin-right: 16px; color: #3f4353; }
+  #code .k { color: #c792ea } #code .f { color: #82aaff } #code .s { color: #c3e88d } #code .d { color: #f78c6c } #code .c { color: #7a8099; font-style: italic }
+  #code .cur { display: inline-block; width: 2px; height: 19px; background: #ffc45a; vertical-align: -3px; }
+</style>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
+</head>
+<body>
+<div id="stage">
+  <div id="view">
+    <div id="shade" class="over"></div>
+    <div id="title" class="over"><b>every spark in this sky</b><i>says “Happy New Year”<br>in <span id="count"></span> languages</i></div>
+    <div id="clock" class="over"></div>
+    <div id="credit" class="over">@CodeMeetsAura</div>
+  </div>
+  <div id="ed"><div class="bar"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><span>new-year-fireworks · three.js</span></div><div id="tabs"></div><div id="code"></div></div>
+</div>
+<div id="ui"><button id="replay">Count down again</button><span>Click the sky to launch a firework</span></div>
+<script type="module">
+// "2026" is written with "Happy New Year" in many languages. It counts down 3, 2, 1, bursts into
+// fireworks (every ray is a sentence), and the same words come back together as "2027".
+// Everything is a pure function of the time t, so render.py can export it frame by frame.
+// by @CodeMeetsAura, change anything you like.
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { Reflector } from 'three/addons/objects/Reflector.js';
+
+// ---------------------------------------------------------------- settings
+const OLD_YEAR = '2026', NEW_YEAR = '2027';
+const WISH = 'Happy New Year';                 // the golden handwriting under the new year
+const WORDS = ['Happy New Year', 'Feliz Año Nuevo', 'Bonne année', 'Frohes neues Jahr', 'Buon anno', 'Feliz Ano Novo', 'Gelukkig Nieuwjaar',
+  'Gott nytt år', 'Godt nytår', 'Hyvää uutta vuotta', 'Szczęśliwego Nowego Roku', 'Šťastný nový rok', 'Boldog új évet', 'An nou fericit',
+  'С Новым годом', 'З Новим роком', 'Ευτυχισμένο το νέο έτος', 'Mutlu yıllar', 'नव वर्ष की शुभकामनाएँ', 'নববর্ষের শুভেচ্ছা', 'નવા વર્ષની શુભકામનાઓ',
+  'नवीन वर्षाच्या शुभेच्छा', 'புத்தாண்டு வாழ்த்துக்கள்', 'నూతన సంవత్సర శుభాకాంక్షలు', 'ਨਵਾਂ ਸਾਲ ਮੁਬਾਰਕ', 'سنة جديدة سعيدة', 'نیا سال مبارک',
+  'あけましておめでとう', '새해 복 많이 받으세요', '新年快乐', 'Chúc mừng năm mới', 'Selamat Tahun Baru', 'สวัสดีปีใหม่', 'Heri ya Mwaka Mpya'];
+const COLOURS = [[1, .5, .1], [1, .66, .24], [1, .1, .2], [.08, .5, 1], [.48, .16, 1], [.08, .9, .45]];   // firework colours
+const DUR = 20;                                // length of the reel, seconds
+const MIDNIGHT = 10;                           // 3, 2, 1 happen in the three seconds before this
+const GATHER = 13.7;                           // the words start to become the new year
+const WRITE = 16;                              // the handwriting starts
+const SKY = new THREE.Vector3(0, 7.1, -12);    // where the numbers hang
+
+// ---------------------------------------------------------------- how the page was opened
+const Q = new URLSearchParams(location.search);
+const CODE = Q.has('code'), RENDER = Q.has('render'), FIXED = Q.has('t') ? parseFloat(Q.get('t')) || 0 : null;
+const LIVE = !(CODE || RENDER || Q.has('reel') || FIXED !== null);       // plays once, then you launch the fireworks
+const NAME = (Q.get('name') || '').slice(0, 24);
+const $ = (id) => document.getElementById(id);
+$('count').textContent = WORDS.length;
+if (LIVE) $('ui').style.display = 'flex';
+if (CODE) $('ed').style.display = 'block';
+let seed = 2027; const R = () => { seed = (seed + 0x6D2B79F5) | 0; let x = Math.imul(seed ^ seed >>> 15, 1 | seed); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; };
+const sm = (a, b, x) => { const k = Math.min(1, Math.max(0, (x - a) / (b - a))); return k * k * (3 - 2 * k); };
+await Promise.allSettled(['200px "DM Serif Display"', '200px "Great Vibes"', '600 50px "Cormorant Garamond"', 'italic 500 32px "Cormorant Garamond"', '600 16px Manrope', '17px "JetBrains Mono"'].map((f) => document.fonts.load(f, '2027 Happy')));
+
+// ---------------------------------------------------------------- scene
+const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: RENDER, powerPreference: 'high-performance' });
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+$('view').prepend(renderer.domElement);
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(40, 1, 0.05, 300);
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }));
+composer.addPass(new RenderPass(scene, camera));
+const bloom = new UnrealBloomPass(new THREE.Vector2(4, 4), 0.42, 0.55, 0.5); composer.addPass(bloom); composer.addPass(new OutputPass());
+const U = { uT: { value: 0 }, uFlash: { value: new THREE.Color() }, uPx: { value: 1 }, uMap: { value: null } };
+
+// ---------------------------------------------------------------- every phrase drawn once into a texture (an "atlas")
+const CW = 1024, CH = 96, COLS = 4, ROWS = Math.ceil(WORDS.length / COLS);
+const atlas = document.createElement('canvas'); atlas.width = CW * COLS; atlas.height = CH * ROWS;
+const ax = atlas.getContext('2d'); ax.fillStyle = '#fff';
+const cells = WORDS.map((w, i) => {
+  const x0 = (i % COLS) * CW, y0 = Math.floor(i / COLS) * CH, font = (px) => { ax.font = `600 ${px}px Georgia, "Nirmala UI", "Noto Sans", "Segoe UI", serif`; };
+  font(62); const full = ax.measureText(w).width; if (full > CW - 24) font(62 * (CW - 24) / full);
+  const wd = ax.measureText(w).width; ax.fillText(w, x0 + 8, y0 + 68);
+  return { uv: [x0 / atlas.width, 1 - (y0 + CH) / atlas.height, (wd + 16) / atlas.width, CH / atlas.height], aspect: (wd + 16) / CH };
+});
+U.uMap.value = new THREE.CanvasTexture(atlas); U.uMap.value.anisotropy = 8;
+
+// ---------------------------------------------------------------- fill the shape of a number with sentences, row by row
+const N = 3600, LAYERS = 2;
+const phrase = Array.from({ length: N }, () => Math.floor(R() * WORDS.length));
+function fillNumber(text, height, row) {
+  const H = 500, c = document.createElement('canvas'), x = c.getContext('2d', { willReadFrequently: true });
+  c.width = 1700; c.height = H + 80; x.font = `${H / 0.68}px "DM Serif Display", Georgia, serif`; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.fillText(text, 850, H + 30);
+  const img = x.getImageData(0, 0, c.width, c.height).data, k = height / H, inside = (px, py) => img[(Math.round(py) * c.width + Math.round(px)) * 4 + 3] > 120;
+  const out = Array.from({ length: N }, () => null), pool = Array.from({ length: N }, (_, i) => i);
+  for (let i = N - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+  const h = row * 1.42;                                        // a line of text is a little taller than its row
+  for (let layer = 0; layer < LAYERS; layer++) for (let py = 12 + layer * row / k / 2; py < c.height - 2; py += row / k) {
+    for (let px = 0; px < c.width; px++) {
+      if (!inside(px, py)) continue;
+      let e = px; while (e < c.width && inside(e, py)) e++;
+      let a = px * k, end = e * k;
+      while (end - a > row * 1.2 && pool.length) {             // the longest phrase that still fits here
+        let best = -1, bw = 0, small = 0, sw = 1e9;
+        for (let q = 0; q < Math.min(70, pool.length); q++) { const w = cells[phrase[pool[q]]].aspect * h; if (w <= end - a && w > bw) { bw = w; best = q; } if (w < sw) { sw = w; small = q; } }
+        let s = 1; if (best < 0) { best = small; s = (end - a) / sw; bw = end - a; }
+        const id = pool.splice(best, 1)[0];
+        out[id] = [a + bw / 2 - 850 * k, (H / 2 + 30 - py) * k, -layer * 0.3, h * s]; a += bw + row * 0.12;
+      }
+      px = e;
+    }
+  }
+  for (let i = 0; i < N; i++) if (!out[i]) out[i] = [(R() - 0.5) * 13, (R() - 0.5) * 6.5, (R() - 0.5) * 5 - 1, R() < 0.03 ? 0.07 : 0];   // a few drift around
+  return out;
+}
+const states = [fillNumber(OLD_YEAR, 3.3, 0.088), fillNumber('3', 4.2, 0.115), fillNumber('2', 4.2, 0.115), fillNumber('1', 4.2, 0.115), fillNumber(NEW_YEAR, 3.3, 0.088)];
+
+const quad = () => { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-.5, -.5, 0, .5, -.5, 0, .5, .5, 0, -.5, .5, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); return g; };
+const inst = (g, name, arr, n) => g.setAttribute(name, new THREE.InstancedBufferAttribute(new Float32Array(arr), n));
+const add = (obj, order = 2) => { obj.frustumCulled = false; obj.renderOrder = order; scene.add(obj); return obj; };
+const wordMat = (vertexShader) => new THREE.ShaderMaterial({ uniforms: U, vertexShader, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+  fragmentShader: `uniform sampler2D uMap; varying vec2 vUv; varying vec3 vC; void main(){ float a = texture2D(uMap, vUv).a; if (a < 0.02) discard; gl_FragColor = vec4(vC * a, 1.0); }` });
+
+const wg = quad();
+states.forEach((s, i) => inst(wg, 'aS' + i, s.flat(), 4));
+inst(wg, 'aUv', phrase.flatMap((p) => cells[p].uv), 4); inst(wg, 'aAsp', phrase.map((p) => cells[p].aspect), 1);
+inst(wg, 'aSeed', phrase.flatMap(() => [R(), R(), R(), R()]), 4);
+inst(wg, 'aDir', phrase.flatMap(() => { const z = R() * 2 - 1, a = R() * 6.283, r = Math.sqrt(1 - z * z), s = 4.5 + 4 * Math.sqrt(R()); return [r * Math.cos(a) * s, r * Math.sin(a) * s, z * s]; }), 3);
+wg.instanceCount = N;
+add(new THREE.Mesh(wg, wordMat(`
+  uniform float uT; attribute vec4 aS0, aS1, aS2, aS3, aS4, aUv, aSeed; attribute vec3 aDir; attribute float aAsp; varying vec2 vUv; varying vec3 vC;
+  float move(float at, float len, float spread){ float x = clamp((uT - at - aSeed.x * spread) / len, 0.0, 1.0); return x * x * (3.0 - 2.0 * x); }
+  void main(){
+    float a = move(${(MIDNIGHT - 3.35).toFixed(2)}, .5, .2), b = move(${(MIDNIGHT - 2.3).toFixed(2)}, .4, .15), c = move(${(MIDNIGHT - 1.3).toFixed(2)}, .4, .15), g = move(${GATHER.toFixed(2)}, 1.5, .7);
+    vec4 s = mix(mix(mix(aS0, aS1, a), aS2, b), aS3, c);
+    float swirl = sin(a * 3.1416) + sin(b * 3.1416) + sin(c * 3.1416);
+    s.xyz += vec3(cos(aSeed.y * 6.283), sin(aSeed.y * 6.283), aSeed.z * 2.0) * swirl * (.3 + aSeed.w * .9);
+    float age = max(0.0, uT - ${MIDNIGHT.toFixed(2)}), boom = step(0.0001, age), pull = smoothstep(${(MIDNIGHT - .28).toFixed(2)}, ${MIDNIGHT.toFixed(2)}, uT) * (1.0 - boom);
+    s.xyz *= 1.0 - pull * .75;                                        // breathe in...
+    vec3 out3 = aS3.xyz * .25 + aDir * (1.0 - exp(-2.3 * age)) - vec3(0.0, .22 * min(age, 5.0) * min(age, 5.0), 0.0);   // ...and burst
+    vec3 p = mix(mix(s.xyz, out3, boom), aS4.xyz, g) + vec3(sin(g * 3.1416 + aSeed.y * 6.283), cos(aSeed.z * 6.283), 0.0) * sin(g * 3.1416) * 1.1;
+    float size = mix(mix(s.w, .15, boom), aS4.w, g);
+    vec4 mv = viewMatrix * vec4(p + vec3(${SKY.toArray().map((v) => v.toFixed(2)).join(',')}), 1.0);
+    vec2 d = (viewMatrix * vec4(aDir, 0.0)).xy; d *= d.x < 0.0 ? -1.0 : 1.0; float ang = atan(d.y, d.x) * boom * (1.0 - g);
+    vec2 q = position.xy * vec2(aAsp, 1.0) * size; mv.xy += mat2(cos(ang), sin(ang), -sin(ang), cos(ang)) * q;
+    vUv = aUv.xy + (position.xy + .5) * aUv.zw;
+    float tw = .8 + .2 * sin(uT * (2.0 + aSeed.w * 4.0) + aSeed.y * 40.0), layer = 1.0 + min(0.0, mix(s.z, aS4.z, g)) * 2.9 * (1.0 - boom * (1.0 - g));
+    vec3 ember = mix(vec3(1.0, .42, .13), vec3(1.0, .66, .3), aSeed.z), gold = mix(vec3(1.0, .56, .16), vec3(1.0, .78, .42), aSeed.z);
+    float fade = mix(1.0, .07 + .75 * exp(-age * .95) * smoothstep(-.12, .5, age), boom);
+    vC = mix(mix(ember, gold, boom) * fade, gold * 1.25, g) * tw * clamp(layer, .13, 1.0) * (1.0 + swirl * .5 + pull * 2.0);
+    gl_Position = projectionMatrix * mv;
+  }`)));
+
+// ---------------------------------------------------------------- fireworks: every ray is one sentence flying out of the centre
+const SHELLS = 46, USER = 14, RAYS = 120, TRAIL = 46, M = SHELLS + USER;
+const rg = quad(), sg = new THREE.BufferGeometry(), PER = RAYS + TRAIL;
+for (const [n, k] of [['aC', 4], ['aD', 4], ['aCol', 3], ['aUv', 4], ['aAsp', 1]]) inst(rg, n, new Float32Array(M * RAYS * k), k);
+for (const [n, k] of [['position', 3], ['aC', 4], ['aD', 4], ['aCol', 3]]) sg.setAttribute(n, new THREE.BufferAttribute(new Float32Array(M * PER * k), k));
+rg.instanceCount = M * RAYS;
+const shells = Array.from({ length: M }, () => ({ t: -99, col: [0, 0, 0], size: 0 }));
+function setShell(i, x, y, z, t, size, col, col2 = col) {
+  shells[i] = { t, col, size };
+  const put = (g, n, j, v) => { g.attributes[n].array.set(v, j * v.length); g.attributes[n].needsUpdate = true; };
+  for (let r = 0; r < PER; r++) {
+    const ray = r < RAYS, h = 1 - 2 * (r + 0.5) / RAYS, a = r * 2.39996 + i, q = Math.sqrt(Math.max(0, 1 - h * h)), s = size * (0.88 + R() * 0.16), inner = r % 4 === 0;
+    const D = ray ? [q * Math.cos(a) * s * (inner ? .55 : 1), h * s * (inner ? .55 : 1), q * Math.sin(a) * s * (inner ? .55 : 1), R()] : [(R() - .5) * .1, (r - RAYS) / TRAIL, (R() - .5) * .1, -1 - R()];
+    const c = ray && inner ? col2 : col;
+    put(sg, 'aC', i * PER + r, [x, y, z, t]); put(sg, 'aD', i * PER + r, D); put(sg, 'aCol', i * PER + r, ray ? c : [1, .7, .35]);
+    if (!ray) continue;
+    const w = cells[Math.floor(R() * WORDS.length)], j = i * RAYS + r;
+    put(rg, 'aC', j, [x, y, z, t]); put(rg, 'aD', j, D); put(rg, 'aCol', j, c); put(rg, 'aUv', j, w.uv); put(rg, 'aAsp', j, [w.aspect]);
+  }
+}
+for (let i = 0; i < M; i++) setShell(i, 0, -50, 0, -99, 0, [0, 0, 0]);
+const sideSpot = (i) => i % 3 ? [(R() - .5) * 19, 16.2 + R() * 3.5, -27] : [(R() < .5 ? -1 : 1) * (8 + R() * 1.6), 5.4 + R() * 1.4, -27];   // above the year, or low at the edges
+const pick = () => COLOURS[Math.floor(R() * COLOURS.length)];
+{ // the show: a big opening, a busy middle, then only at the sides so the new year stays readable
+  let i = 0; const S = (x, y, t, size, a, b, z = -15) => setShell(i++, x, y, z, t, size, COLOURS[a], COLOURS[b]);
+  S(-3.1, 8.6, 10.75, 3.1, 2, 1); S(3.2, 7.4, 11.05, 3.2, 3, 1); S(0.2, 9.8, 11.5, 3.9, 0, 2); S(-3.4, 5.6, 11.9, 2.4, 4, 3); S(3.5, 10, 12.15, 2.7, 5, 1);
+  S(-1.4, 7.6, 12.6, 3.6, 1, 4); S(3.0, 6.2, 12.95, 2.7, 2, 0); S(-3.6, 9.9, 13.2, 2.8, 3, 5); S(1.0, 8.6, 13.6, 3.3, 0, 3);
+  while (i < SHELLS) { const p = sideSpot(i); setShell(i, ...p, 14.2 + (i - 9) * 0.16, 1.5 + R() * 0.9, pick(), pick()); i++; }
+}
+const flight = `
+  vec3 fly(vec3 c, vec3 d, float age){ return c + d * (1.0 - exp(-2.6 * age)) - vec3(0.0, .28 * age * age, 0.0); }`;
+add(new THREE.Mesh(rg, wordMat(`
+  uniform float uT; attribute vec4 aC, aD, aUv; attribute vec3 aCol; attribute float aAsp; varying vec2 vUv; varying vec3 vC; ${flight}
+  void main(){
+    float age = uT - aC.w; vUv = vec2(0.0); vC = vec3(0.0);
+    if (age < 0.0 || age > 2.6) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+    vec3 head = (viewMatrix * vec4(fly(aC.xyz, aD.xyz, age), 1.0)).xyz, tail0 = (viewMatrix * vec4(fly(aC.xyz, aD.xyz * .12, age), 1.0)).xyz;
+    vec3 back = tail0 - head; float room = length(back), R0 = length(aD.xyz), h = min(R0 * .085, room / aAsp);   // the sentence grows as the ray gets longer
+    vec3 dir = back / max(room, 1e-4), side = normalize(cross(dir, normalize(head)));
+    float along = position.x + .5; vec3 p = head + dir * along * h * aAsp + side * position.y * h * 1.05;
+    vec2 q = position.xy; if (dir.x < 0.0) q.x = -q.x;                 // always readable left to right
+    if (side.y * 1.0 < 0.0) q.y = -q.y;
+    vUv = aUv.xy + (q + .5) * aUv.zw;
+    float fade = exp(-age * 1.1) * (1.0 - smoothstep(1.7, 2.6, age)), tw = mix(1.0, .55 + .45 * sin(uT * 26.0 + aD.w * 90.0), smoothstep(.8, 1.5, age));
+    vC = (mix(aCol, vec3(1.0, .95, .85), exp(-age * 9.0)) * 1.5) * fade * tw * mix(1.0, .45, along);
+    gl_Position = projectionMatrix * vec4(p, 1.0);
+  }`)));
+const dotFrag = `varying vec3 vC; void main(){ float d = length(gl_PointCoord - .5) * 2.0; if (d > 1.0) discard; gl_FragColor = vec4(vC * pow(1.0 - d, 2.0), 1.0); }`;
+const dotMat = (vertexShader) => new THREE.ShaderMaterial({ uniforms: U, vertexShader, fragmentShader: dotFrag, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending });
+add(new THREE.Points(sg, dotMat(`
+  uniform float uT, uPx; attribute vec4 aC, aD; attribute vec3 aCol; varying vec3 vC; ${flight}
+  void main(){
+    float age = uT - aC.w, a = 0.0, s = .16; vec3 p;
+    if (aD.w >= 0.0) { p = fly(aC.xyz, aD.xyz, max(0.0, age)); a = step(0.0, age) * exp(-age * 1.2) * (1.0 - smoothstep(1.7, 2.6, age)) * 1.7; }       // the glowing tip of each ray
+    else { float k = 1.0 + age / .75 - aD.y * .3; p = vec3(aC.x, aC.y * (1.0 - (1.0 - k) * (1.0 - k)), aC.z) + aD.xzz * vec3(1.0, 0.0, 1.0) * (1.0 + aD.y * 3.0);   // the rocket going up
+      a = step(0.0, k) * step(age, 0.0) * (1.0 - aD.y) * 1.6; s = .13; }
+    vC = aCol * a; vec4 mv = viewMatrix * vec4(p, 1.0); gl_PointSize = a > 0.003 ? clamp(s * uPx / -mv.z, 1.5, 40.0) : 0.0; gl_Position = a > 0.003 ? projectionMatrix * mv : vec4(2.0, 2.0, 2.0, 1.0);
+  }`)));
+
+// ---------------------------------------------------------------- the handwriting: sparks that fall into place from left to right
+{
+  const c = document.createElement('canvas'); c.width = 1700; c.height = NAME ? 560 : 330; const x = c.getContext('2d'); x.font = '220px "Great Vibes", cursive'; x.textAlign = 'center';
+  x.fillText(WISH, 850, 220, 1600); if (NAME) x.fillText(NAME, 850, 460, 1600);
+  const img = x.getImageData(0, 0, c.width, c.height).data, pts = [];
+  for (let y = 0; y < c.height; y += 3) for (let u = 0; u < c.width; u += 3) if (img[(y * c.width + u) * 4 + 3] > 130) pts.push([u + R() * 2, y + R() * 2]);
+  const k = 7.4 / x.measureText(WISH).width, g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pts.flatMap(([u, y]) => [(u - 850) * k, SKY.y - 2.1 - y * k, SKY.z + 0.3]), 3));
+  g.setAttribute('aSeed', new THREE.Float32BufferAttribute(pts.flatMap(([u]) => [u / 1700, R(), R(), R()]), 4));
+  add(new THREE.Points(g, dotMat(`
+    uniform float uT, uPx; attribute vec4 aSeed; varying vec3 vC;
+    void main(){ float age = uT - ${WRITE.toFixed(2)} - aSeed.x * 1.5 - aSeed.y * .15, g = clamp(age / .55, 0.0, 1.0); g = 1.0 - pow(1.0 - g, 3.0);
+      vec3 p = position + vec3((aSeed.z - .5) * 1.6 - .5, 1.6 + aSeed.w, aSeed.y) * (1.0 - g);
+      vC = mix(vec3(1.0, .56, .16), vec3(1.0, .8, .45), aSeed.w) * step(0.0, age) * (.62 + .2 * sin(uT * 5.0 + aSeed.z * 50.0) + 1.6 * exp(-max(age, 0.0) * 3.0));
+      vec4 mv = viewMatrix * vec4(p, 1.0); gl_PointSize = max(1.5, .058 * uPx / -mv.z); gl_Position = projectionMatrix * mv; }`)), 4);
+}
+
+// ---------------------------------------------------------------- the night: sky, stars, a city across the water, a big wheel
+const HASH = `float hash(vec2 p){ return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }`;
+add(new THREE.Mesh(new THREE.SphereGeometry(200, 32, 24), new THREE.ShaderMaterial({ uniforms: U, side: THREE.BackSide, depthWrite: false,
+  vertexShader: `varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `uniform vec3 uFlash; varying vec3 vP; void main(){ vec3 d = normalize(vP); float h = max(0.0, d.y), front = max(0.0, -d.z);
+    vec3 c = mix(vec3(.030, .022, .050), vec3(.003, .005, .017), smoothstep(0.0, .5, h)) + vec3(.07, .032, .022) * exp(-h * 13.0);
+    gl_FragColor = vec4(c + uFlash * .035 * exp(-pow((h - .22) * 4.0, 2.0)) * front, 1.0); }` })), 0);
+{ const p = [], s = []; for (let i = 0; i < 700; i++) { const a = R() * 6.283, h = 0.12 + R() * 0.8, q = Math.sqrt(1 - h * h); p.push(q * Math.cos(a) * 180, h * 180, q * Math.sin(a) * 180); s.push(R()); }
+  const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('aS', new THREE.Float32BufferAttribute(s, 1));
+  add(new THREE.Points(g, dotMat(`uniform float uT, uPx; attribute float aS; varying vec3 vC; void main(){ vC = vec3(.7, .8, 1.0) * (.12 + .6 * aS * aS * aS) * (.8 + .2 * sin(uT * 2.0 + aS * 99.0)); vec4 mv = viewMatrix * vec4(position, 1.0); gl_PointSize = max(1.5, uPx * .0022 * (1.0 + aS)); gl_Position = projectionMatrix * mv; }`)), 1); }
+{ const boxes = [], g = new THREE.BoxGeometry(1, 1, 1); g.translate(0, 0.5, 0);
+  for (let row = 0; row < 3; row++) for (let x = -46; x < 46;) { const w = 1.1 + R() * 1.7, mid = Math.exp(-(((x + 5) / 11) ** 2)); boxes.push([x + w / 2, -42 - row * 4 - R(), w, (0.8 + R() * 1.6 + mid * R() * 3.2) * (0.75 + row * 0.35)]); x += w + R() * 0.3; }
+  const m = new THREE.InstancedMesh(g, new THREE.ShaderMaterial({ uniforms: U,
+    vertexShader: `varying vec3 vP; varying vec2 vId; varying float vTop, vN; void main(){ vec4 w = instanceMatrix * vec4(position, 1.0); vP = w.xyz; vId = instanceMatrix[3].xz; vTop = position.y; vN = abs(normal.z); gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: `uniform float uT; uniform vec3 uFlash; varying vec3 vP; varying vec2 vId; varying float vTop, vN; ${HASH}
+      void main(){ vec2 g = vec2(vP.x * 5.5, vP.y * 4.6), id = floor(g), f = fract(g); float r = hash(id + vId * 7.0);
+        float w = smoothstep(.2, .3, f.x) * smoothstep(.8, .7, f.x) * smoothstep(.25, .35, f.y) * smoothstep(.8, .7, f.y) * step(.66, r) * vN * step(vTop, .97);
+        vec3 c = vec3(.006, .007, .015) + vec3(.03, .014, .011) * exp(-vP.y * .7) + uFlash * .03 * (.4 + vTop);
+        c += mix(vec3(1.0, .55, .2), vec3(.75, .85, 1.0), step(.94, r)) * w * (.25 + .6 * hash(id + 3.0)); gl_FragColor = vec4(c, 1.0); }` }), boxes.length);
+  boxes.forEach(([x, z, w, h], i) => m.setMatrixAt(i, new THREE.Matrix4().makeScale(w, h, 2).setPosition(x, 0.15, z))); add(m, 1);
+  const quay = new THREE.Mesh(new THREE.BoxGeometry(120, 0.18, 3), new THREE.MeshBasicMaterial({ color: 0x07060a })); quay.position.set(0, 0.09, -40); add(quay, 1);
+  const p = [], kind = []; for (let x = -45; x < 45; x += 1.15) { p.push(x, 0.42, -38.4); kind.push(-1); }                            // lamps along the quay
+  for (let i = 0; i < 72; i++) { p.push(i / 72 * 6.2832, 2.6, 0); kind.push(1); } for (let s = 0; s < 12; s++) for (let j = 1; j < 9; j++) { p.push(s / 12 * 6.2832, j * 0.29, 0); kind.push(0.35); }   // the wheel
+  const q = new THREE.BufferGeometry(); q.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); q.setAttribute('aK', new THREE.Float32BufferAttribute(kind, 1));
+  add(new THREE.Points(q, dotMat(`uniform float uT, uPx; attribute float aK; varying vec3 vC; void main(){ vec3 p = position; vC = vec3(1.0, .58, .22) * .9;
+    if (aK > 0.0) { float a = position.x + uT * .12; p = vec3(8.6 + cos(a) * position.y, 3.1 + sin(a) * position.y, -37.8); vC = mix(vec3(1.0, .3, .42), vec3(1.0, .75, .4), .5 + .5 * sin(position.x * 3.0 - uT * 3.0)) * aK * 1.3; }
+    vec4 mv = viewMatrix * vec4(p, 1.0); gl_PointSize = max(1.5, .22 * uPx / -mv.z); gl_Position = projectionMatrix * mv; }`)), 3); }
+
+// ---------------------------------------------------------------- the water: a mirror with ripples
+const water = new Reflector(new THREE.PlaneGeometry(240, 160), { textureWidth: 720, textureHeight: 860, clipBias: 0.001, shader: { name: 'Water',
+  uniforms: { color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null }, uT: { value: 0 } },
+  vertexShader: `uniform mat4 textureMatrix; varying vec4 vUv; varying vec3 vW; void main(){ vUv = textureMatrix * vec4(position, 1.0); vW = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float uT; varying vec4 vUv; varying vec3 vW; ${HASH}
+    float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
+    void main(){ vec2 uv = vUv.xy / vUv.w; float dist = length(vW - cameraPosition);
+      float n = noise(vW.xz * vec2(1.1, 3.2) + vec2(uT * .25, uT * .9)) + .5 * noise(vW.xz * vec2(3.0, 8.0) - vec2(uT * .4, uT * 1.3)) - .75;
+      float amp = .035 / (1.0 + dist * .06); vec3 c = vec3(0.0);
+      for (int i = 0; i < 7; i++) { float k = float(i) / 6.0 - .5; c += texture2D(tDiffuse, uv + vec2(n * amp * .55, n * amp * 1.5 + k * .035)).rgb; }   // smear the lights into long streaks
+      gl_FragColor = vec4(min(c / 7.0, vec3(3.0)) * (.62 + n * .35) * vec3(.8, .88, 1.0) + vec3(.002, .003, .008), 1.0); }` } });
+water.rotation.x = -Math.PI / 2; water.position.set(0, 0, -40); water.renderOrder = 1; scene.add(water);
+
+// ---------------------------------------------------------------- two people on the end of the pier, lit only by the sky
+{
+  const lit = (c, shine = 0.8) => new THREE.ShaderMaterial({ uniforms: { ...U, uC: { value: new THREE.Color(c) } },
+    vertexShader: `varying vec3 vN, vV; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
+    fragmentShader: `uniform vec3 uC, uFlash; varying vec3 vN, vV; void main(){ vec3 n = normalize(vN); float rim = pow(1.0 - max(0.0, dot(n, normalize(vV))), 2.2) * smoothstep(-.3, .8, n.y + .25);
+      gl_FragColor = vec4(uC * (.05 + .1 * max(0.0, n.y)) + (vec3(.30, .15, .07) + uFlash * .5) * rim * ${shine.toFixed(2)}, 1.0); }` });
+  const wood = lit(0x4a3626, 0.22), mesh = (g, m, x, y, z, parent = scene) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); parent.add(o); return o; };
+  for (let i = 0; i < 26; i++) mesh(new THREE.BoxGeometry(2.5, 0.06, 0.27), wood, 0, 0.42, 0.9 + i * 0.3);
+  for (const x of [-1.15, 1.15]) for (const z of [0.95, 3.6, 6.2]) mesh(new THREE.CylinderGeometry(0.07, 0.08, 1.5, 12), wood, x, 0.1, z);
+  const person = (x, coat, hat, lean, tall) => { const g = new THREE.Group(); g.position.set(x, 0.45, 1.12); g.rotation.z = lean; g.scale.setScalar(tall); scene.add(g); const C = lit(coat), H = lit(hat);
+    const body = mesh(new THREE.CapsuleGeometry(0.17, 0.3, 8, 24), C, 0, 0.3, 0, g); body.scale.set(1.12, 1, 0.82);
+    mesh(new THREE.SphereGeometry(0.2, 24, 16), C, 0, 0.09, -0.02, g).scale.set(1.15, 0.6, 1);
+    for (const s of [-1, 1]) { const arm = mesh(new THREE.CapsuleGeometry(0.062, 0.32, 6, 16), C, s * 0.2, 0.3, -0.04, g); arm.rotation.z = s * 0.2; arm.rotation.x = 0.25; }
+    const scarf = mesh(new THREE.TorusGeometry(0.095, 0.045, 12, 28), H, 0, 0.58, 0, g); scarf.rotation.x = Math.PI / 2;
+    mesh(new THREE.SphereGeometry(0.118, 28, 20), lit(0x6b4a38), 0, 0.72, 0, g);
+    mesh(new THREE.SphereGeometry(0.132, 28, 16, 0, 6.2832, 0, 1.75), H, 0, 0.735, 0, g); const brim = mesh(new THREE.TorusGeometry(0.125, 0.024, 10, 28), H, 0, 0.72, 0, g); brim.rotation.x = Math.PI / 2;
+    mesh(new THREE.SphereGeometry(0.042, 14, 10), H, 0, 0.885, 0, g); };
+  person(-0.21, 0x3a4a78, 0xb08a4a, -0.05, 1.08); person(0.2, 0x8a3040, 0xd8c8b0, 0.17, 0.97);
+}
+
+// ---------------------------------------------------------------- camera: starts so close you can read the words, then flies back to the pier
+const eye0 = new THREE.Vector3(-2.75, 7.35, -9.3), look0 = new THREE.Vector3(-2.35, 7.25, -12), eye1 = new THREE.Vector3(0, 1.75, 9), look1 = new THREE.Vector3(0, 4.5, -12);
+const eye = new THREE.Vector3(), look = new THREE.Vector3(), drag = { x: 0, y: 0, tx: 0, ty: 0 };
+function moveCamera(t) {
+  const k = sm(0.9, 4.9, t), k2 = k * k * (3 - 2 * k) * 0.5 + k * 0.5, shake = t > MIDNIGHT ? Math.exp(-(t - MIDNIGHT) * 5) * 0.09 : 0;
+  eye.lerpVectors(eye0, eye1, k2); eye.x += Math.min(t, 1.2) * 0.22 * (1 - k) + Math.sin(t * 0.35) * 0.18 * k + Math.sin(t * 61) * shake; eye.y += Math.sin(t * 73) * shake;
+  eye.z -= sm(14, 20, t) * 0.7; look.lerpVectors(look0, look1, k); look.x += Math.min(t, 1.2) * 0.22 * (1 - k);
+  if (LIVE) { drag.x += (drag.tx - drag.x) * 0.08; drag.y += (drag.ty - drag.y) * 0.08; look.x += drag.x * k; look.y += drag.y * k; }
+  camera.position.copy(eye); camera.lookAt(look);
+}
+
+// ---------------------------------------------------------------- the code that types itself under the picture (?code)
+const SNIPS = [[0.2, 4.4, 'words.js', `// fill the number with sentences, row by row\nfor (const run of rows("2026")) {\n  while (run.left > 0) {\n    const wish = longestThatFits(WORDS, run);\n    place(wish, run.x, run.y);\n    run.x += wish.width;\n  }\n}`],
+  [4.8, 9.4, 'countdown.js', `// the same words fly into 3, 2, 1\nconst shape = [year, three, two, one];\nwords.forEach((w, i) => {\n  const k = ease(t - w.delay);\n  w.position.lerpVectors(\n    shape[n][i], shape[n + 1][i], k);\n});`],
+  [10.1, 13.5, 'firework.glsl', `// midnight: every ray is a sentence\nfloat age = uT - burstTime;\nvec3 p = centre\n       + dir * (1.0 - exp(-2.6 * age));\np.y -= 0.28 * age * age;     // gravity\ncolour *= exp(-age * 1.1);   // burn out`],
+  [13.8, 18.4, 'newyear.js', `// the sparks come back as a new year\nwords.forEach((w, i) => {\n  w.target = fill("${NEW_YEAR}")[i];\n});\nwrite("${WISH}", gold);\n\n// make it yours: ?name=YourName`]];
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const paint = (s) => s.replace(/(\/\/[^\n]*)|("[^"\n]*"?)|\b(const|for|of|while|float|vec3)\b|\b(\d+(?:\.\d+)?)\b|([A-Za-z_]\w*)(?=\()|[&<>]/g, (m, c, q, k, d, f) => c ? `<span class="c">${esc(c)}</span>` : q ? `<span class="s">${esc(q)}</span>` : k ? `<span class="k">${k}</span>` : d ? `<span class="d">${d}</span>` : f ? `<span class="f">${f}</span>` : esc(m));
+function updateText(t) {
+  $('title').style.opacity = $('shade').style.opacity = sm(0.05, 0.4, t) * (1 - sm(4.6, 5.3, t));
+  $('clock').style.opacity = sm(5.4, 6, t) * 0.9;
+  $('clock').textContent = t < MIDNIGHT ? `31 · 12 · ${OLD_YEAR}   11:59:${String(60 - Math.ceil(MIDNIGHT - t)).padStart(2, '0')} PM` : `01 · 01 · ${NEW_YEAR}   12:00 AM`;
+  if (!CODE) return;
+  let n = 0; SNIPS.forEach((s, i) => { if (t >= s[0]) n = i; }); const [a, b, , src] = SNIPS[n];
+  $('tabs').innerHTML = SNIPS.slice(0, n + 1).map((s, i) => `<div class="${i === n ? 'on' : ''}">${s[2]}</div>`).join('');
+  const typed = src.slice(0, Math.floor(src.length * Math.min(1, Math.max(0, (t - a) / (b - a)))));
+  $('code').innerHTML = typed.split('\n').map((l, i, all) => `<div><span class="n">${i + 1}</span>${paint(l)}${i === all.length - 1 && (typed.length < src.length || t * 2.4 % 2 < 1) ? '<span class="cur"></span>' : ''}</div>`).join('');
+}
+
+// ---------------------------------------------------------------- draw one moment of the reel
+function draw(t) {
+  U.uT.value = t; water.material.uniforms.uT.value = t;
+  const f = U.uFlash.value.setRGB(0, 0, 0), glow = (c, k) => { f.r += c[0] * k; f.g += c[1] * k; f.b += c[2] * k; };
+  for (const s of shells) if (t > s.t) glow(s.col, Math.exp(-(t - s.t) * 2.4) * s.size * (s.t > 14 ? 0.1 : 0.26));
+  if (t > MIDNIGHT) glow([1, .8, .5], Math.exp(-(t - MIDNIGHT) * 2) * 2);
+  glow([1, .6, .28], 0.22 + 0.3 * sm(GATHER + 1, GATHER + 2.4, t));
+  const top = Math.max(f.r, f.g, f.b); if (top > 1.3) f.multiplyScalar(1.3 / top);
+  moveCamera(t); updateText(t); composer.render();
+}
+function resize() {
+  const fixed = CODE || RENDER, w = fixed ? 720 : innerWidth, h = fixed ? 1280 : innerHeight, vh = CODE ? 860 : h, k = fixed ? Math.min(innerWidth / w, innerHeight / h) : 1;
+  Object.assign($('stage').style, { width: w + 'px', height: h + 'px', transform: `translate(${(innerWidth - w * k) / 2}px, ${(innerHeight - h * k) / 2}px) scale(${k})` });
+  Object.assign($('view').style, { width: w + 'px', height: vh + 'px' });
+  const pr = Math.min(2, devicePixelRatio * k); renderer.setPixelRatio(pr); renderer.setSize(w, vh, false); composer.setPixelRatio(pr); composer.setSize(w, vh);
+  camera.aspect = w / vh; const wide = 2 * Math.atan(Math.tan(15.6 * Math.PI / 180) / camera.aspect) * 180 / Math.PI; camera.fov = Math.max(37, wide); camera.updateProjectionMatrix();
+  U.uPx.value = vh * pr / (2 * Math.tan(camera.fov * Math.PI / 360));
+  water.getRenderTarget().setSize(Math.round(w * pr * 0.75), Math.round(vh * pr * 0.75));
+  if (FIXED !== null) draw(FIXED);
+}
+addEventListener('resize', resize); resize();
+
+// ---------------------------------------------------------------- play
+let t0 = performance.now(), slot = 0, nextAuto = DUR;
+const now = () => (performance.now() - t0) / 1000;
+if (LIVE) {
+  const c = renderer.domElement, ray = new THREE.Raycaster(); let down = null;
+  $('replay').onclick = () => { for (let i = SHELLS; i < M; i++) setShell(i, 0, -50, 0, -99, 0, [0, 0, 0]); t0 = performance.now(); nextAuto = DUR; };
+  c.onpointerdown = (e) => { down = { x: e.clientX, y: e.clientY, tx: drag.tx, ty: drag.ty }; c.setPointerCapture(e.pointerId); };
+  c.onpointermove = (e) => { if (!down) return; drag.tx = Math.max(-9, Math.min(9, down.tx - (e.clientX - down.x) * 0.02)); drag.ty = Math.max(-2, Math.min(4, down.ty + (e.clientY - down.y) * 0.02)); };
+  c.onpointercancel = () => { down = null; };
+  c.onpointerup = (e) => { const click = down && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 6; down = null; if (!click) return;
+    ray.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2), camera);
+    const k = (-10 - ray.ray.origin.z) / ray.ray.direction.z; if (k <= 0) return; const p = ray.ray.at(k, new THREE.Vector3());
+    setShell(SHELLS + slot++ % USER, p.x, Math.max(2.5, p.y), p.z, now() + 0.7, 2.2 + R() * 1.2, pick(), pick()); };
+}
+window.setTime = draw; window.reelReady = true;
+if (!RENDER && FIXED === null) renderer.setAnimationLoop(() => {
+  const t = now();
+  if (LIVE && t > nextAuto) { const i = 9 + Math.floor(R() * (SHELLS - 9)); if (t - shells[i].t > 3) setShell(i, ...sideSpot(i), t + 0.8, 1.6 + R(), pick(), pick()); nextAuto = t + 0.5 + R() * 0.8; }
+  draw(LIVE ? t : t % DUR);
+});
+</script>
+</body>
+</html>
