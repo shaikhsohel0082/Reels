@@ -1,0 +1,6 @@
+{
+  "name": "alhamdulillah-night",
+  "private": true,
+  "description": "365 stars, one for each day of the year, come down and write Alhamdulillah in gold under a crescent moon. By @CodeMeetsAura",
+  "scripts": { "start": "npx --yes serve -l 5173 ." }
+}

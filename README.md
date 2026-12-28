@@ -6,6 +6,7 @@ Short creative-coding reels: flowers, trees, portraits and messages drawn entire
 
 | Project | What it is | Built with |
 | --- | --- | --- |
+| [alhamdulillah-night](alhamdulillah-night/) | "Ending this year with one word": 365 stars, one for each day, come down and write ٱلْحَمْدُ لِلَّٰهِ in gold | three.js, GLSL |
 | [christmas-tree-sentences](christmas-tree-sentences/) | A Christmas tree written with "Merry Christmas" in 26 languages | three.js |
 | [christmas-village](christmas-village/) | An endless snowy village you can walk through, and a reel where Santa's sleigh flies past the moon and writes "Merry Christmas" | React Three Fiber, Vite |
 | [code-sakura](code-sakura/) | A 3D cherry-blossom tree that grows out of code in 4 stages | three.js |

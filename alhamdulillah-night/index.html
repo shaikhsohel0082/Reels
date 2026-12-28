@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Ending this year with one word · @CodeMeetsAura</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/amiri-quran@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/cormorant-garamond@5/500-italic.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/manrope@5/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5/400.css">
+<style>
+  html, body { margin: 0; height: 100%; background: #03060f; overflow: hidden; color: #fff; }
+  #stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; }
+  #view { position: absolute; left: 0; top: 0; overflow: hidden; }
+  #view canvas { display: block; width: 100% !important; height: 100% !important; touch-action: none; }
+  .over { position: absolute; left: 0; right: 0; text-align: center; pointer-events: none; text-shadow: 0 2px 20px rgba(0,4,16,.85), 0 1px 3px rgba(0,4,16,.6); }
+  #title { top: 72px; opacity: 0; }
+  #title i { display: block; font: italic 500 36px/1.1 "Cormorant Garamond", serif; }
+  #title b { display: block; font: 600 56px/1.05 "Cormorant Garamond", serif; margin-top: 4px; }
+  #year, #meaning { opacity: 0; }
+  #month { font: 600 21px Manrope, sans-serif; letter-spacing: 7px; text-indent: 7px; }
+  #day { font: italic 500 24px "Cormorant Garamond", serif; margin-top: 6px; color: #f3dfb4; font-variant-numeric: lining-nums tabular-nums; }
+  #meaning b { display: block; font: 600 42px/1 "Cormorant Garamond", serif; color: #ffe9bd; }
+  #meaning i { display: block; font: italic 500 26px/1.2 "Cormorant Garamond", serif; margin-top: 8px; }
+  #credit { bottom: 16px; font: 600 15px Manrope, sans-serif; letter-spacing: 1.5px; color: rgba(255,255,255,.62); }
+  #ui { position: fixed; left: 14px; top: 14px; display: none; gap: 12px; align-items: center; font: 600 13px Manrope, sans-serif; color: #b9c3d6; z-index: 2; }
+  #ui button { font: inherit; color: #ffe2a8; background: #0c1526; border: 1px solid #4d5468; border-radius: 8px; padding: 8px 13px; cursor: pointer; }
+  #ui button:hover { background: #17233a; } #ui button:focus-visible { outline: 2px solid #ffe2a8; outline-offset: 2px; }
+  @media (max-width: 600px) { #ui span { display: none; } }
+  #ed { position: absolute; left: 14px; right: 14px; top: 866px; height: 400px; box-sizing: border-box; border-radius: 12px; background: #0a0d14; border: 1px solid rgba(255,255,255,.09); overflow: hidden; font-family: 'JetBrains Mono', monospace; display: none; }
+  #ed .bar { height: 30px; display: flex; align-items: center; gap: 7px; padding: 0 12px; background: #0e121b; font-size: 11px; color: #7a8299; }
+  #ed .bar i { width: 9px; height: 9px; border-radius: 50%; } #ed .bar span { margin-left: auto; }
+  #tabs { display: flex; height: 32px; border-bottom: 1px solid rgba(255,255,255,.06); font-size: 13px; color: #7d859b; }
+  #tabs div { padding: 0 16px; display: flex; align-items: center; } #tabs .on { color: #fff; background: #131824; box-shadow: inset 0 -2px 0 #f0c878; }
+  #code { padding: 12px 0; font: 17px/27px 'JetBrains Mono', monospace; white-space: pre; color: #d4d9e4; }
+  #code .n { display: inline-block; width: 38px; text-align: right; margin-right: 16px; color: #3f4759; }
+  #code .k { color: #c792ea } #code .f { color: #82aaff } #code .s { color: #c3e88d } #code .d { color: #f78c6c } #code .c { color: #7a839b; font-style: italic }
+  #code .cur { display: inline-block; width: 2px; height: 19px; background: #f0c878; vertical-align: -3px; }
+</style>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
+</head>
+<body>
+<div id="stage">
+  <div id="view">
+    <div id="title" class="over"><i>Ending this year</i><b>with one word</b></div>
+    <div id="year" class="over"><div id="month"></div><div id="day"></div></div>
+    <div id="meaning" class="over"><b>Alhamdulillah</b><i>all praise is for Allah</i></div>
+    <div id="credit" class="over">@CodeMeetsAura</div>
+  </div>
+  <div id="ed"><div class="bar"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i><span>alhamdulillah-night · three.js</span></div><div id="tabs"></div><div id="code"></div></div>
+</div>
+<div id="ui"><button id="replay">Watch the year again</button><span>Click the sky for a shooting star</span></div>
+<script type="module">
+// A year passes: twelve moons, and one star lights up for each of its 365 days.
+// Then all 365 stars come down and write one word in gold, from right to left.
+// Everything is a pure function of the time t, so render.py can export it frame by frame.
+// by @CodeMeetsAura, change anything you like.
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+import { Reflector } from 'three/addons/objects/Reflector.js';
+
+// ---------------------------------------------------------------- settings
+const WORD = 'ٱلْحَمْدُ لِلَّٰهِ';
+const FONT = '"Amiri Quran"';                   // chosen because it places every mark correctly
+const YEAR = 2026, DAYS = 365;
+const DUR = 20;                                 // length of the reel, seconds
+const YEAR_T0 = 0.7, YEAR_T1 = 7.0;             // the year passes between these
+const WRITE_T0 = 8.4, WRITE_T1 = 12.4;          // the word is written between these
+const WORD_AT = new THREE.Vector3(0, 7.75, -14), WORD_WIDTH = 10.4;
+
+// ---------------------------------------------------------------- how the page was opened
+const Q = new URLSearchParams(location.search);
+const CODE = Q.has('code'), RENDER = Q.has('render'), FIXED = Q.has('t') ? parseFloat(Q.get('t')) || 0 : null;
+const LIVE = !(CODE || RENDER || Q.has('reel') || FIXED !== null);
+const $ = (id) => document.getElementById(id);
+if (LIVE) $('ui').style.display = 'flex';
+if (CODE) $('ed').style.display = 'block';
+let seed = 365; const R = () => { seed = (seed + 0x6D2B79F5) | 0; let x = Math.imul(seed ^ seed >>> 15, 1 | seed); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; };
+const cl = (x) => Math.min(1, Math.max(0, x)), sm = (a, b, x) => { const k = cl((x - a) / (b - a)); return k * k * (3 - 2 * k); };
+const fonts = await Promise.all([[`200px ${FONT}`, WORD], ['600 50px "Cormorant Garamond"'], ['italic 500 32px "Cormorant Garamond"'], ['600 16px Manrope'], ['17px "JetBrains Mono"']].map(([f, s]) => document.fonts.load(f, s).catch(() => [])));
+if (!fonts[0].length) console.warn('Amiri Quran did not load: the word is drawn with a system font');
+
+// ---------------------------------------------------------------- scene
+const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: RENDER, powerPreference: 'high-performance' });
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+$('view').prepend(renderer.domElement);
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(40, 1, 0.05, 400);
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }));
+composer.addPass(new RenderPass(scene, camera));
+composer.addPass(new ShaderPass({ uniforms: { tDiffuse: { value: null } }, vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position, 1.0); }`,   // one broken pixel must never spread through the bloom
+  fragmentShader: `uniform sampler2D tDiffuse; varying vec2 vUv; void main(){ vec3 c = texture2D(tDiffuse, vUv).rgb; if (any(isnan(c)) || any(isinf(c))) c = vec3(0.0); gl_FragColor = vec4(clamp(c, 0.0, 60.0), 1.0); }` }));
+composer.addPass(new UnrealBloomPass(new THREE.Vector2(4, 4), 0.36, 0.6, 0.55)); composer.addPass(new OutputPass());
+const U = { uT: { value: 0 }, uPx: { value: 1 }, uRot: { value: 0 }, uTrail: { value: 0 }, uPhase: { value: 0 }, uMoonLight: { value: 0 }, uMoonDir: { value: new THREE.Vector3(0, .3, -1) }, uMoonAt: { value: new THREE.Vector4() }, uPen: { value: 0 }, uWord: { value: 0 }, uTex: { value: null } };
+const add = (o, order) => { o.frustumCulled = false; o.renderOrder = order; scene.add(o); return o; };
+const mat = (vertexShader, fragmentShader, extra = {}) => new THREE.ShaderMaterial({ uniforms: U, vertexShader, fragmentShader, ...extra });
+const GLOW = { transparent: true, depthWrite: false, blending: THREE.AdditiveBlending };
+const NOISE = `float hash(vec2 p){ p = fract(p * vec2(123.34, 456.21)); p += dot(p, p + 45.32); return fract(p.x * p.y); }
+  float noise(vec2 p){ vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hash(i), hash(i + vec2(1, 0)), f.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), f.x), f.y); }
+  float fbm(vec2 p){ float s = 0.0, a = .5; for (int i = 0; i < 5; i++) { s += a * noise(p); p = p * 2.03 + 17.1; a *= .5; } return s; }`;
+const dots = (n, attrs, vs, order, frag = `varying vec3 vC; void main(){ float d = length(gl_PointCoord - .5) * 2.0; if (d > 1.0) discard; gl_FragColor = vec4(vC * pow(1.0 - d, 2.0), 1.0); }`) => {
+  const g = new THREE.BufferGeometry(); for (const k in attrs) g.setAttribute(k, new THREE.Float32BufferAttribute(attrs[k], attrs[k].length / n)); return add(new THREE.Points(g, mat(vs, frag, GLOW)), order); };
+
+// ---------------------------------------------------------------- the sky: deep blue, a milky way, thin clouds that catch the moonlight
+add(new THREE.Mesh(new THREE.SphereGeometry(250, 48, 32), mat(`varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  `uniform float uT, uMoonLight; uniform vec3 uMoonDir; varying vec3 vP; ${NOISE}
+  void main(){ vec3 d = normalize(vP); float h = max(0.0, d.y);
+    vec3 c = mix(vec3(.020, .062, .105), vec3(.003, .009, .034), smoothstep(0.0, .38, h)) + vec3(.085, .055, .035) * exp(-h * 16.0);
+    vec2 q = d.xy / max(.25, -d.z); float band = (q.y - .42) * .8 + q.x * .62 + .06 * (fbm(q * 5.0) - .5);
+    float mw = exp(-band * band * 38.0) * smoothstep(.05, .3, h);
+    c += mw * (vec3(.030, .036, .075) * fbm(q * 7.0 + 3.0) * 1.7 + vec3(.05, .03, .045) * pow(max(0.0, fbm(q * 11.0)), 3.0) * 2.0);
+    float md = max(0.0, dot(d, uMoonDir)), near = exp(-(1.0 - md) * 60.0);
+    c += vec3(.10, .13, .18) * uMoonLight * (exp(-(1.0 - md) * 260.0) * .8 + near * .22);
+    float cloud = smoothstep(.48, .85, fbm(vec2(d.x * 3.0 + uT * .012, d.y * 13.0))) * smoothstep(.02, .12, h) * smoothstep(.55, .2, h);
+    c = mix(c, vec3(.045, .065, .10) + vec3(.16, .18, .21) * near * uMoonLight, cloud * .42);
+    gl_FragColor = vec4(c, 1.0); }`, { side: THREE.BackSide, depthWrite: false })), 0);
+
+// ---------------------------------------------------------------- stars: while the year passes the sky turns, and every star draws a trail
+{ const n = 1500, G = 26, p = [], s = [];
+  for (let i = 0; i < n; i++) { const z = R() * 2 - 1, a = R() * 6.283, q = Math.sqrt(1 - z * z), b = R(), w = R(); for (let j = 0; j < G; j++) { p.push(q * Math.cos(a) * 220, q * Math.sin(a) * 220, z * 220); s.push(b, w, j / G); } }
+  dots(n * G, { position: p, aS: s }, `uniform float uT, uPx, uRot, uTrail; attribute vec3 aS; varying vec3 vC;
+    void main(){ vec3 k = normalize(vec3(.12, .62, -1.0)), p = position; float a = uRot - uTrail * aS.z, c = cos(a), s = sin(a); p = p * c + cross(k, p) * s + k * dot(k, p) * (1.0 - c);
+      float b = aS.x * aS.x * aS.x, trail = clamp(uTrail * 25.0, 0.0, 1.0);
+      vC = mix(vec3(.62, .78, 1.0), vec3(1.0, .86, .66), aS.y) * (.18 + 1.5 * b) * (.78 + .22 * sin(uT * (1.5 + aS.y * 3.0) + aS.x * 90.0)) * smoothstep(4.0, 30.0, p.y);
+      vC *= mix(1.0 / ${G}.0, .34 * (1.0 - aS.z), trail);
+      vec4 mv = viewMatrix * vec4(p, 1.0); gl_PointSize = max(1.6, uPx * (.0032 + .0046 * b)); gl_Position = projectionMatrix * mv; }`, 1); }
+
+// ---------------------------------------------------------------- the moon: a lit sphere, so its phases are real
+const moon = add(new THREE.Mesh(new THREE.PlaneGeometry(6, 6), mat(`varying vec2 vQ; void main(){ vQ = position.xy; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  `uniform float uPhase, uMoonLight; varying vec2 vQ; ${NOISE}
+  float crater(vec2 p, float s){ vec2 i = floor(p * s), f = fract(p * s) - .5; vec2 o = (vec2(hash(i), hash(i + 9.0)) - .5) * .5; float r = .12 + .2 * hash(i + 4.0), d = length(f - o) / r; return smoothstep(1.25, 1.0, d) * smoothstep(.6, 1.0, d) - .5 * smoothstep(.9, .2, d); }
+  void main(){ float r = length(vQ), px = fwidth(r); 
+    float halo = (exp(-max(0.0, r - 1.0) * 3.2) * .16 + exp(-max(0.0, r - 1.0) * 1.1) * .05) * smoothstep(3.0, 1.8, r) * (.45 + uMoonLight * .45);
+    vec3 glow = vec3(.75, .84, 1.0) * halo; if (r > 1.0 + px) { gl_FragColor = vec4(glow, 0.0); return; }
+    float z = sqrt(max(0.0, 1.0 - r * r)); vec2 m = vQ * (1.0 + .25 * (1.0 - z)); float bump = crater(m + 5.0, 4.0) * .5 + crater(m + 2.0, 9.0) * .35 + crater(m, 19.0) * .2;
+    vec3 n = normalize(vec3(vQ, z)); float a = uPhase * 6.2832; vec3 L = vec3(sin(a), 0.0, -cos(a)); float tl = -.5; L.xy = mat2(cos(tl), sin(tl), -sin(tl), cos(tl)) * L.xy;
+    float maria = smoothstep(.36, .62, fbm(m * 1.9 + 8.3)), lit = smoothstep(-.02, .22, dot(n, L) + bump * .07);
+    vec3 col = mix(vec3(1.0, .95, .84), vec3(.36, .37, .41), maria * .85) * (.86 + bump * .15 + .2 * (fbm(m * 9.0) - .5));
+    vec3 c = col * lit * mix(1.15, .62, uMoonLight) + col * vec3(.010, .018, .032) * (.6 + .6 * (1.0 - z)) + vec3(.004, .010, .030);
+    float edge = smoothstep(1.0 + px, 1.0 - px, r); gl_FragColor = vec4(c * edge + glow * (1.0 - edge) + glow * .12, edge); }`,
+  { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor })), 2);
+
+// ---------------------------------------------------------------- far hills in the haze
+[[-85, 7.5, .045, [.016, .040, .066]], [-62, 3.8, .075, [.009, .024, .042]]].forEach(([z, h, f, c], i) => { const o = add(new THREE.Mesh(new THREE.PlaneGeometry(320, h), mat(`varying vec3 vW; varying vec2 vUv; void main(){ vUv = uv; vW = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(vW, 1.0); }`,
+  `varying vec3 vW; varying vec2 vUv; ${NOISE} void main(){ float e = .3 + .7 * fbm(vec2(vW.x * ${f} + ${i * 31 + 5}.0, 2.0)); float a = smoothstep(e, e - .012, vUv.y); if (a < .01) discard; gl_FragColor = vec4(vec3(${c}) + vec3(.05, .032, .02) * exp(-vUv.y * 7.0), a); }`, { transparent: true })), 3); o.position.set(0, h / 2 - 0.1, z); });
+
+// ---------------------------------------------------------------- the mosque across the water
+{
+  const stone = mat(`varying vec3 vW, vN; void main(){ vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; vN = normalize(mat3(modelMatrix) * normal); gl_Position = projectionMatrix * viewMatrix * w; }`,
+    `uniform float uMoonLight; varying vec3 vW, vN; void main(){ vec3 n = normalize(vN), v = normalize(cameraPosition - vW); float rim = pow(1.0 - clamp(dot(n, v), 0.0, 1.0), 2.0) * smoothstep(-.2, .8, n.y + .3);
+      vec3 c = vec3(.012, .024, .042) + vec3(.10, .15, .21) * (rim * .7 + max(0.0, dot(n, normalize(vec3(.35, .8, .45)))) * .2) * (.5 + uMoonLight) + vec3(.34, .17, .055) * exp(-vW.y * .75) * (.25 + .75 * max(0.0, n.z));
+      gl_FragColor = vec4(c, 1.0); }`);
+  // walls with a row of glowing pointed arches
+  const wall = (cols, rows) => new THREE.ShaderMaterial({ uniforms: { ...U, uN: { value: new THREE.Vector2(cols, rows) } },
+    vertexShader: `varying vec2 vUv; varying vec3 vN, vW; void main(){ vUv = uv; vN = normal; vec4 w = modelMatrix * vec4(position, 1.0); vW = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: `uniform vec2 uN; uniform float uT; varying vec2 vUv; varying vec3 vN, vW; ${NOISE}
+      float arch(vec2 p, float w){ p.x = abs(p.x); float body = step(p.x, w) * step(0.0, p.y) * step(p.y, .42), r = w * 1.7; float top = step(length(vec2(p.x + r - w, p.y - .42)), r) * step(.42, p.y); return max(body, top); }
+      void main(){ vec2 g = vUv * uN, id = floor(g), p = vec2(fract(g.x) - .5, fract(g.y) - .1); float f = step(.5, abs(vN.z)), in1 = arch(p, .27) * f, frame = arch(p * vec2(1.0, .94) + vec2(0.0, .02), .36) * f - in1;
+        vec3 c = vec3(.012, .024, .042) + vec3(.30, .15, .05) * exp(-vW.y * .75) * .9 + vec3(.07, .045, .022) * max(0.0, frame);
+        float lamp = .7 + .3 * hash(id + 3.0); c += vec3(1.0, .56, .20) * in1 * lamp * (.35 + .65 * exp(-dot(p - vec2(0.0, .34), p - vec2(0.0, .34)) * 14.0)) * (.96 + .04 * sin(uT * 3.0 + id.x * 5.0));
+        c += vec3(.06, .09, .13) * smoothstep(.975, .99, vUv.y) * f; gl_FragColor = vec4(c, 1.0); }` });
+  const M = new THREE.Group(); M.position.set(0, 0.2, -38); scene.add(M);
+  const put = (g, m, x, y, z) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.renderOrder = 4; M.add(o); return o; };
+  const box = (w, h, d, x, y, z, m = stone) => put(new THREE.BoxGeometry(w, h, d), m, x, y + h / 2, z);
+  const finial = (x, y, z, s) => { put(new THREE.CylinderGeometry(.012 * s, .02 * s, .34 * s, 8), gold, x, y + .15 * s, z); put(new THREE.SphereGeometry(.045 * s, 12, 8), gold, x, y + .12 * s, z); const c = put(new THREE.TorusGeometry(.085 * s, .02 * s, 8, 24, 4.6), gold, x, y + .41 * s, z); c.rotation.z = -Math.PI / 2 + (6.2832 - 4.6) / 2 + Math.PI; };
+  const gold = new THREE.MeshBasicMaterial({ color: new THREE.Color(.75, .46, .15) });
+  const dome = (r, x, y, z) => { const p = []; for (let i = 0; i <= 28; i++) { const a = i / 28; p.push(new THREE.Vector2(Math.max(0.001, r * (Math.cos(a * Math.PI / 2) * (1 + .22 * Math.sin(a * Math.PI)) )), r * (1.12 * Math.sin(a * Math.PI / 2) + .16 * a ** 6))); }
+    put(new THREE.CylinderGeometry(r * 1.02, r * 1.06, r * .42, 40), stone, x, y + r * .21, z); put(new THREE.LatheGeometry(p, 48), stone, x, y + r * .42, z); finial(x, y + r * 1.68, z, Math.max(.8, r * 1.15)); };
+  const minaret = (x, h, z) => { const s = h / 7.4; put(new THREE.CylinderGeometry(.27 * s, .36 * s, h * .72, 16), stone, x, h * .36, z); for (const k of [.42, .7]) { put(new THREE.CylinderGeometry(.43 * s, .29 * s, .16 * s, 20), stone, x, h * k, z); put(new THREE.CylinderGeometry(.43 * s, .43 * s, .05, 20), gold, x, h * k + .11 * s, z); }
+    put(new THREE.CylinderGeometry(.19 * s, .22 * s, h * .14, 16), stone, x, h * .79, z); put(new THREE.ConeGeometry(.27 * s, h * .13, 20), stone, x, h * .92, z); finial(x, h * .98, z, .9); };
+  box(23, .16, 5, 0, -.2, .6); box(19, 1.0, 2.2, 0, 0, 0, wall(27, 1)); box(9.2, 1.75, 2.6, 0, 0, .05, wall(11, 1)); box(5.4, .5, 2.4, 0, 1.75, -.3, wall(13, 1));
+  dome(1.5, 0, 2.1, -.4); for (const s of [-1, 1]) { dome(.72, s * 3.5, 1.75, -.2); dome(.5, s * 6.1, 1.0, 0); dome(.5, s * 8.1, 1.0, 0); minaret(s * 5.0, 5.0, -1.2); minaret(s * 10.7, 6.4, .4); }
+  const leaf = new THREE.MeshBasicMaterial({ color: new THREE.Color(.008, .021, .030) });
+  for (let i = 0; i < 16; i++) { const x = (i < 8 ? -1 : 1) * (11.6 + (i % 8) * 1.5 + R() * .7), h = .7 + R() * 1.0; const t = put(new THREE.LatheGeometry([[.02, 0], [.13, .06], [.17, .2], [.155, .42], [.1, .7], [.035, .93], [0, 1]].map(([a, b]) => new THREE.Vector2(a, b)), 14), leaf, x, 0, -.4 - R()); t.scale.set(1.2 + R() * .6, h * 1.6, 1.2); }   // cypress trees on the shore
+  const bank = put(new THREE.BoxGeometry(200, .22, 5), stone, 0, -.12, .4);
+}
+
+// ---------------------------------------------------------------- the word, drawn by the browser so that letters join and marks sit correctly
+const TW = 2048, TH = 1248;
+const draw2d = (blur, stroke) => { const c = document.createElement('canvas'); c.width = TW; c.height = TH; const x = c.getContext('2d', { willReadFrequently: true }); x.direction = 'rtl'; x.lang = 'ar'; x.textAlign = 'left'; x.fillStyle = x.strokeStyle = '#fff'; x.lineJoin = 'round';
+  x.font = `100px ${FONT}, serif`; let m = x.measureText(WORD); const size = 100 * (TW - 300) / (m.actualBoundingBoxLeft + m.actualBoundingBoxRight); x.font = `${size}px ${FONT}, serif`; m = x.measureText(WORD);
+  const px = (TW - (m.actualBoundingBoxRight - m.actualBoundingBoxLeft)) / 2, py = (TH + m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
+  if (blur) x.filter = `blur(${blur}px)`; x.fillText(WORD, px, py); if (stroke) { x.lineWidth = stroke; x.strokeText(WORD, px, py); } return x.getImageData(0, 0, TW, TH).data; };
+const sharp = draw2d(0, 5), soft = draw2d(9, 5), wide = draw2d(46, 14), tex = new Uint8Array(TW * TH * 4);
+for (let i = 0; i < TW * TH; i++) { const y = TH - 1 - Math.floor(i / TW), j = (y * TW + i % TW) * 4 + 3; tex[i * 4] = sharp[j]; tex[i * 4 + 1] = soft[j]; tex[i * 4 + 2] = wide[j]; tex[i * 4 + 3] = 255; }
+const wordTex = new THREE.DataTexture(tex, TW, TH); wordTex.minFilter = THREE.LinearMipmapLinearFilter; wordTex.magFilter = THREE.LinearFilter; wordTex.generateMipmaps = true; wordTex.anisotropy = 8; wordTex.needsUpdate = true; U.uTex.value = wordTex;
+const K = WORD_WIDTH / (TW - 300), ink = [];
+for (let y = 0; y < TH; y += 4) for (let x = 0; x < TW; x += 4) if (sharp[(y * TW + x) * 4 + 3] > 128) ink.push([x, y]);
+const onWord = ([x, y]) => [WORD_AT.x + (x - TW / 2) * K, WORD_AT.y - (y - TH / 2) * K, WORD_AT.z];
+const penAt = (x) => cl((TW - 150 - x) / (TW - 300));            // 0 at the right edge, where Arabic begins
+const writeTime = (k) => WRITE_T0 + (WRITE_T1 - WRITE_T0) * k;
+
+const word = add(new THREE.Mesh(new THREE.PlaneGeometry(TW * K, TH * K), mat(`varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  `uniform sampler2D uTex; uniform float uT, uPen, uWord; varying vec2 vUv; ${NOISE}
+  float sq(float x){ return exp(-x * x); }
+  void main(){ vec3 s = texture2D(uTex, vUv).rgb; float k = (${((TW - 150) / TW).toFixed(5)} - vUv.x) / ${((TW - 300) / TW).toFixed(5)} + (fbm(vUv * vec2(26.0, 16.0)) - .5) * .07;
+    float shown = smoothstep(uPen, uPen - .035, k), fresh = shown * exp(-max(0.0, uPen - k) * 13.0) * (1.0 - uWord);
+    vec2 e = vec2(2.5 / ${TW}.0, 2.5 / ${TH}.0); vec2 g = vec2(texture2D(uTex, vUv + vec2(e.x, 0.0)).g - texture2D(uTex, vUv - vec2(e.x, 0.0)).g, texture2D(uTex, vUv + vec2(0.0, e.y)).g - texture2D(uTex, vUv - vec2(0.0, e.y)).g);
+    vec3 n = normalize(vec3(-g * 5.0, 1.0)); float a = uT * .35; vec3 L = normalize(vec3(.5 * sin(a) - .2, .75, .7)), H = normalize(L + vec3(0.0, 0.0, 1.0));
+    float dif = max(0.0, dot(n, L)), spec = pow(max(0.0, dot(n, H)), 42.0);
+    float x = vUv.x + vUv.y * .35, glint = sq((x - (1.55 - (uT - 13.0) * .62)) * 11.0) + sq((x - (1.55 - (uT - 17.0) * .62)) * 11.0);
+    vec3 gold = mix(vec3(.25, .085, .008), vec3(.92, .47, .085), dif * dif * 1.15) + vec3(1.0, .74, .36) * spec * .7;
+    gold *= .9 + .22 * fbm(vUv * vec2(60.0, 40.0)); gold += vec3(1.0, .82, .5) * (glint * .75 + fresh * 1.6);
+    float A = s.r * shown; vec3 halo = vec3(1.0, .42, .09) * s.b * shown * (.17 + .5 * fresh);
+    if (cameraPosition.y < 0.0) { A = 0.0; halo *= 2.5; }              // in the lake it is only a soft golden glow
+    gl_FragColor = vec4(gold * A + halo * (1.0 - A), A); }`, { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor })), 6);
+word.position.copy(WORD_AT);
+
+// ---------------------------------------------------------------- 365 stars, one for each day: they light up in order, then become the word
+{
+  const targets = []; let pool = ink.slice();                    // spread evenly over the letters: keep the candidate farthest from the others
+  for (let i = 0; i < DAYS; i++) { let best = null, bd = -1; for (let q = 0; q < 24; q++) { const c = pool[Math.floor(R() * pool.length)]; let d = 1e9; for (const o of targets) d = Math.min(d, (o[0] - c[0]) ** 2 + (o[1] - c[1]) ** 2); if (d > bd) { bd = d; best = c; } } targets.push(best); }
+  const p = [], to = [], at = [], sd = [], placed = [];
+  for (let i = 0; i < DAYS; i++) { let x, y, tries = 0; do { x = (R() * 2 - 1) * 7; y = 4.6 + R() ** 1.15 * 14.5; } while (tries++ < 60 && (Math.hypot(x, y - 8.3) < 2.9 || placed.some(([a, b]) => Math.hypot(a - x, b - y) < .38)));
+    placed.push([x, y]); p.push(x, y, -14.5 - R() * 3); to.push(...onWord(targets[i])); to[i * 3 + 2] += .12; at.push(YEAR_T0 + (YEAR_T1 - YEAR_T0) * (i + 1) / DAYS, writeTime(penAt(targets[i][0]))); sd.push(R(), R(), R()); }
+  dots(DAYS, { position: p, aTo: to, aAt: at, aSd: sd }, `uniform float uT, uPx; uniform vec4 uMoonAt; attribute vec3 aTo, aSd; attribute vec2 aAt; varying vec3 vC; varying float vR;
+    void main(){ float on = uT - aAt.x, len = 1.5 + aSd.x * .8, g = clamp((uT - aAt.y + len) / len, 0.0, 1.0), e = g * g * (3.0 - 2.0 * g), after = uT - aAt.y;
+      vec3 p = mix(position, aTo, e); p.xy += vec2(cos(aSd.y * 6.283), sin(aSd.y * 6.283)) * sin(g * 3.1416) * (.7 + aSd.z * 1.3);
+      float tw = .72 + .28 * sin(uT * (2.0 + aSd.z * 3.0) + aSd.y * 40.0), birth = exp(-max(0.0, on) * 3.5), hit = step(0.0, after) * exp(-max(0.0, after) * 3.0);
+      float rest = mix(1.0, .05 + .95 * pow(max(0.0, sin(uT * (.6 + aSd.x * .7) + aSd.z * 60.0)), 14.0), smoothstep(0.0, 1.2, after));   // on the word they only sparkle now and then
+      vC = mix(vec3(.72, .85, 1.0), vec3(1.0, .76, .38), max(e, .35 * aSd.x)) * step(0.0, on) * (tw * rest * .95 + birth * 1.6 + hit * 1.4);
+      vec3 toStar = normalize(p - cameraPosition), toMoon = normalize(uMoonAt.xyz - cameraPosition); vC *= smoothstep(uMoonAt.w, uMoonAt.w * 1.12, length(toStar - toMoon));   // the moon hides them
+      float size = (.30 + .22 * aSd.x * aSd.x) * (1.0 + birth * 1.1 + hit * .7); vec4 mv = viewMatrix * vec4(p, 1.0); gl_PointSize = size * 1.6 * uPx / -mv.z; gl_Position = projectionMatrix * mv; }`, 7,
+    `varying vec3 vC; void main(){ vec2 p = (gl_PointCoord - .5) * 2.0; float d = length(p); if (d > 1.0) discard; float core = exp(-d * d * 60.0) * 1.5 + exp(-d * 7.0) * .28;
+      float flare = (exp(-abs(p.x) * 44.0) * exp(-abs(p.y) * 5.0) + exp(-abs(p.y) * 44.0) * exp(-abs(p.x) * 5.0)) * .55; gl_FragColor = vec4(vC * (core + flare) * (1.0 - d), 1.0); }`);
+}
+{ // gold dust around the pen
+  const n = 7000, p = [], at = [], sd = []; for (let i = 0; i < n; i++) { const q = ink[Math.floor(R() * ink.length)]; p.push(...onWord([q[0] + R() * 4, q[1] + R() * 4])); p[i * 3 + 2] += .08; at.push(writeTime(penAt(q[0])) + (R() - .35) * .3); sd.push(R(), R(), R(), R()); }
+  dots(n, { position: p, aAt: at, aSd: sd }, `uniform float uT, uPx; attribute float aAt; attribute vec4 aSd; varying vec3 vC;
+    void main(){ float age = uT - aAt, g = clamp((age + .9) / .9, 0.0, 1.0); g = g * g; float a = aSd.x * 6.283 + g * 4.0; vec3 p = position + vec3(cos(a), sin(a), .3) * (1.0 - g) * (.4 + 1.5 * aSd.y) + vec3(-.5, .7, 0.0) * (1.0 - g);
+      float loose = step(.72, aSd.w), late = max(0.0, age); p += loose * vec3((aSd.x - .5) * .5, -.16 * late, .1) * late;   // some of it drifts off, falling
+      vC = mix(vec3(1.0, .5, .14), vec3(1.0, .85, .55), aSd.z) * smoothstep(0.0, .35, g) * exp(-late * mix(3.5, .9, loose)) * (.35 + .35 * sin(uT * 14.0 + aSd.z * 70.0)) * 1.3;
+      vec4 mv = viewMatrix * vec4(p, 1.0); gl_PointSize = max(1.5, (.05 + .06 * aSd.w) * uPx / -mv.z); gl_Position = projectionMatrix * mv; }`, 7); }
+
+// ---------------------------------------------------------------- shooting stars
+const METEORS = 12, meteors = [];
+for (let i = 0; i < METEORS; i++) { const u = { uA: { value: 0 }, uK: { value: 0 } }, o = add(new THREE.Mesh(new THREE.PlaneGeometry(1, 1), new THREE.ShaderMaterial({ uniforms: u, ...GLOW, vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `uniform float uA; varying vec2 vUv; void main(){ float y = abs(vUv.y - .5) * 2.0, w = .08 + .5 * vUv.x * vUv.x; gl_FragColor = vec4(mix(vec3(.5, .7, 1.0), vec3(1.0, .95, .85), vUv.x) * pow(clamp(vUv.x, 0.0, 1.0), 2.5) * exp(-y * y / (w * w) * 4.0) * smoothstep(1.0, .97, vUv.x) * uA * 2.2, 1.0); }` })), 1);
+  o.visible = false; meteors.push({ o, u, t: -99, x: 0, y: 0, a: 0 }); }
+const meteor = (i, t, x, y, a) => Object.assign(meteors[i], { t, x, y, a });
+// the scripted ones stay above the word
+const show = () => { for (let i = 0; i < METEORS; i++) meteor(i, -99, 0, 0, 0); meteor(0, 7.3, 27, 46, 3.4); meteor(1, 14.4, -27, 47, -.22); meteor(2, 17.6, 28, 46, 3.36); };
+show();
+
+// ---------------------------------------------------------------- lanterns: two hang beside us, small ones float on the lake
+const hanging = [];
+{ const glass = mat(`varying vec2 vUv; varying vec3 vN, vV; void main(){ vUv = uv; vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`,
+    `uniform float uT; varying vec2 vUv; varying vec3 vN, vV; void main(){ vec2 p = vec2(vUv.x * 12.0, vUv.y * 5.0); vec2 f = abs(fract(p) - .5), g = abs(fract(p + .5) - .5); float star = min(max(f.x, f.y), (f.x + f.y) * .72), star2 = min(max(g.x, g.y), (g.x + g.y) * .72);
+      float hole = max(smoothstep(.30, .26, star), smoothstep(.17, .13, star2)); float face = max(0.0, dot(normalize(vN), normalize(vV))); vec3 light = mix(vec3(1.0, .36, .08), vec3(1.0, .72, .34), face * face) * (.55 + .75 * face * face) * (.95 + .05 * sin(uT * 5.0));
+      gl_FragColor = vec4(mix(vec3(.10, .055, .022) * (.4 + face), light, hole), 1.0); }`);
+  const brass = mat(`varying vec3 vN, vV; void main(){ vec4 mv = modelViewMatrix * vec4(position, 1.0); vN = normalize(normalMatrix * normal); vV = normalize(-mv.xyz); gl_Position = projectionMatrix * mv; }`, `varying vec3 vN, vV; void main(){ vec3 n = normalize(vN); float r = pow(1.0 - clamp(dot(n, normalize(vV)), 0.0, 1.0), 2.0), s = pow(max(0.0, dot(n, normalize(vec3(-.4, .6, .7)))), 18.0); gl_FragColor = vec4(vec3(.05, .028, .012) + vec3(.42, .24, .09) * r + vec3(.8, .55, .28) * s * .7, 1.0); }`);
+  const lathe = (pts) => new THREE.LatheGeometry(pts.map(([x, y]) => new THREE.Vector2(x, y)), 32);
+  for (const [x, y, z, s] of [[-2.5, 5.5, 2, .74], [2.5, 6.0, 2, .74]]) { const L = new THREE.Group(), top = 9; L.position.set(x, y + top, z); scene.add(L); const part = (g, m, py) => { const o = new THREE.Mesh(g, m); o.position.y = py * s - top; o.scale.setScalar(s); o.renderOrder = 8; L.add(o); };
+    part(lathe([[.13, -.32], [.19, -.2], [.22, 0], [.19, .2], [.13, .32]]), glass, 0); part(lathe([[0, -.52], [.03, -.5], [.035, -.45], [.1, -.4], [.16, -.36], [.16, -.32], [.12, -.31]]), brass, 0); part(lathe([[.12, .31], [.17, .32], [.17, .36], [.13, .42], [.11, .5], [.05, .58], [.035, .64], [0, .68]]), brass, 0);
+    part(new THREE.TorusGeometry(.05, .012, 8, 20), brass, .73); const c = new THREE.Mesh(new THREE.CylinderGeometry(.011, .011, top, 6), brass); c.position.y = .78 * s - top / 2; L.add(c);
+    const q = new THREE.Mesh(new THREE.PlaneGeometry(2.6, 2.6), new THREE.ShaderMaterial({ ...GLOW, vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`, fragmentShader: `varying vec2 vUv; void main(){ float d = length(vUv - .5) * 2.0; gl_FragColor = vec4(vec3(1.0, .45, .13) * exp(-d * 4.5) * max(0.0, 1.0 - d) * .33, 1.0); }` })); q.position.y = -top; q.renderOrder = 9; L.add(q); hanging.push(L); }
+}
+const boats = []; { const g = new THREE.CylinderGeometry(.13, .1, .24, 6, 1), m = mat(`varying vec2 vUv; varying float vY; void main(){ vUv = uv; vY = position.y; gl_Position = projectionMatrix * viewMatrix * modelMatrix * vec4(position, 1.0); }`, `varying float vY; void main(){ gl_FragColor = vec4(mix(vec3(1.3, .62, .2), vec3(.62, .19, .045), smoothstep(-.12, .12, vY)), 1.0); }`);
+  const pos = []; for (let i = 0; i < 30; i++) { const z = -1 - R() ** .8 * 31, x = (R() < .5 ? -1 : 1) * (.09 + R() * .24) * (12 - z); const o = add(new THREE.Mesh(g, m), 5); o.position.set(x, .13, z); o.rotation.y = R() * 6; boats.push({ o, x, z, p: R() * 6 }); pos.push(x, .2, z); }
+  dots(30, { position: pos }, `uniform float uT, uPx; varying vec3 vC; void main(){ vC = vec3(1.0, .46, .13) * .32; vec4 mv = viewMatrix * vec4(position + vec3(sin(uT * .2 + position.z) * .15, 0.0, 0.0), 1.0); gl_PointSize = 1.25 * uPx / -mv.z; gl_Position = projectionMatrix * mv; }`, 5); }
+
+// ---------------------------------------------------------------- the lake: a mirror with ripples
+const water = new Reflector(new THREE.PlaneGeometry(400, 240), { textureWidth: 720, textureHeight: 860, clipBias: 0.001, shader: { name: 'Water',
+  uniforms: { color: { value: null }, tDiffuse: { value: null }, textureMatrix: { value: null }, uT: { value: 0 } },
+  vertexShader: `uniform mat4 textureMatrix; varying vec4 vUv; varying vec3 vW; void main(){ vUv = textureMatrix * vec4(position, 1.0); vW = (modelMatrix * vec4(position, 1.0)).xyz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float uT; varying vec4 vUv; varying vec3 vW; ${NOISE}
+    void main(){ vec2 uv = vUv.xy / vUv.w; float dist = length(vW - cameraPosition);
+      float n = noise(vW.xz * vec2(.9, 3.0) + vec2(uT * .2, uT * .6)) + .5 * noise(vW.xz * vec2(2.6, 8.0) - vec2(uT * .3, uT * .9)) - .75, amp = .026 / (1.0 + dist * .05); vec3 c = vec3(0.0);
+      for (int i = 0; i < 15; i++) { float k = float(i) / 14.0 - .5; c += texture2D(tDiffuse, uv + vec2(n * amp * .5, n * amp * 1.5 + k * .03)).rgb; }
+      gl_FragColor = vec4(min(c / 15.0, vec3(2.5)) * (.68 + n * .35) * (.22 + .78 * pow(1.0 - clamp((cameraPosition.y - vW.y) / dist, 0.0, 1.0), 4.0)) * vec3(.82, .93, 1.0) + vec3(.001, .004, .009), 1.0); }` } });
+water.rotation.x = -Math.PI / 2; water.position.set(0, 0, -80); water.renderOrder = 2; scene.add(water);
+
+// ---------------------------------------------------------------- the code that types itself under the picture (?code)
+const SNIPS = [[0.3, 6.6, 'year.js', `// one star for every day of this year\nfor (let day = 1; day <= 365; day++) {\n  const star = new Star(randomSky());\n  star.lightUpAt(day);\n  sky.add(star);\n}\nmoon.phase = month / 12;   // twelve moons`],
+  [7.2, 12.2, 'write.js', `// all 365 come down to write one word\nconst ink = sampleText(WORD);\nstars.forEach((star, i) => {\n  star.target = ink[i];\n  // Arabic begins on the right\n  star.delay = 1 - ink[i].x / width;\n});`],
+  [12.8, 18.0, 'gratitude.js', `// for the days that were easy,\n// and the days that were not\nconst days = year.filter(() => true);\n\nreturn "Alhamdulillah";`]];
+const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+const paint = (s) => s.replace(/(\/\/[^\n]*)|("[^"\n]*"?)|\b(const|let|for|of|new|return|true)\b|\b(\d+(?:\.\d+)?)\b|([A-Za-z_]\w*)(?=\()|[&<>]/g, (m, c, q, k, d, f) => c ? `<span class="c">${esc(c)}</span>` : q ? `<span class="s">${esc(q)}</span>` : k ? `<span class="k">${k}</span>` : d ? `<span class="d">${d}</span>` : f ? `<span class="f">${f}</span>` : esc(m));
+function updateText(t) {
+  $('title').style.opacity = sm(0, 0.35, t + 0.35) * (1 - sm(6.7, 7.5, t));
+  $('year').style.opacity = sm(0.4, 0.9, t) * (1 - sm(7.2, 7.8, t));
+  const day = Math.min(DAYS, Math.max(1, Math.floor((t - YEAR_T0) / (YEAR_T1 - YEAR_T0) * DAYS + 1e-6)));
+  $('month').textContent = new Date(Date.UTC(YEAR, 0, day)).toLocaleString('en', { month: 'long', timeZone: 'UTC' }).toUpperCase(); $('day').textContent = `day ${day} of ${DAYS}`;
+  $('meaning').style.opacity = sm(12.9, 14.1, t);
+  if (!CODE) return;
+  let n = 0; SNIPS.forEach((s, i) => { if (t >= s[0]) n = i; }); const [a, b, , src] = SNIPS[n];
+  $('tabs').innerHTML = SNIPS.slice(0, n + 1).map((s, i) => `<div class="${i === n ? 'on' : ''}">${s[2]}</div>`).join('');
+  const typed = src.slice(0, Math.floor(src.length * cl((t - a) / (b - a))));
+  $('code').innerHTML = typed.split('\n').map((l, i, all) => `<div><span class="n">${i + 1}</span>${paint(l)}${i === all.length - 1 && (typed.length < src.length || t * 2.4 % 2 < 1) ? '<span class="cur"></span>' : ''}</div>`).join('');
+}
+
+// ---------------------------------------------------------------- draw one moment of the reel
+const drag = { x: 0, y: 0, tx: 0, ty: 0 }, turn = (t) => 1.5 * sm(YEAR_T0 - .3, YEAR_T1 + .5, t) + t * .003;
+function draw(t) {
+  U.uT.value = t; water.material.uniforms.uT.value = t;
+  U.uRot.value = turn(t); U.uTrail.value = Math.max(0, turn(t) - turn(t - .45) - .0014);
+  const year = cl((t - YEAR_T0) / (YEAR_T1 - YEAR_T0)), ph = .13 + sm(0, 1, year) * .998; U.uPhase.value = ph;         // crescent, full moon, and back to a crescent
+  U.uMoonLight.value = .3 + .7 * (.5 - .5 * Math.cos(ph * 6.2832));
+  const up = sm(6.9, 9.0, t), el = (13.2 + 9.9 * up) * Math.PI / 180, size = (4.6 - 2.0 * up) * Math.PI / 180;
+  camera.position.set(Math.sin(t * .22) * .25, 2.2 + .15 * Math.sin(t * .3), 12.9 - .9 * sm(0, 20, Math.min(t, 20)));
+  moon.position.set(0, 2.2 + Math.tan(el) * 102, -90); moon.scale.setScalar(Math.tan(size) * 102 / Math.cos(el)); moon.lookAt(camera.position); U.uMoonDir.value.copy(moon.position).normalize(); U.uMoonAt.value.set(moon.position.x, moon.position.y, moon.position.z, size);
+  if (LIVE) { drag.x += (drag.tx - drag.x) * .08; drag.y += (drag.ty - drag.y) * .08; }
+  camera.lookAt(camera.position.x * .4 + drag.x, 2.2 + 26 * Math.tan(8 * Math.PI / 180) + drag.y, -14);
+  U.uPen.value = t < WRITE_T0 ? -.1 : (t - WRITE_T0) / (WRITE_T1 - WRITE_T0) * 1.0 + .1 * sm(WRITE_T1 - .3, WRITE_T1 + .4, t); if (t > WRITE_T1 + .4) U.uPen.value = 1.2; U.uWord.value = sm(WRITE_T1 - .2, WRITE_T1 + 1, t);
+  for (const m of meteors) { const k = (t - m.t) / .95; m.o.visible = k > 0 && k < 1; if (!m.o.visible) continue; const s = 20 * k; m.o.position.set(m.x + Math.cos(m.a) * s, m.y + Math.sin(m.a) * s, -95); m.o.rotation.z = m.a; m.o.scale.set(13 * Math.sin(k * Math.PI) + 2, .55, 1); m.u.uA.value = Math.sin(k * Math.PI); }
+  hanging.forEach((L, i) => { L.rotation.z = Math.sin(t * .8 + i * 1.7) * .006; L.children.forEach((c) => { if (!c.geometry.type.startsWith('Plane')) c.rotation.y = Math.sin(t * .3 + i) * .5; }); });
+  for (const b of boats) { b.o.position.x = b.x + Math.sin(t * .2 + b.z) * .15; b.o.position.y = .13 + Math.sin(t * 1.1 + b.p) * .012; b.o.rotation.z = Math.sin(t * .9 + b.p) * .05; }
+  updateText(t); composer.render();
+}
+function resize() {
+  const fixed = CODE || RENDER, w = fixed ? 720 : innerWidth, h = fixed ? 1280 : innerHeight, vh = CODE ? 860 : h, k = fixed ? Math.min(innerWidth / w, innerHeight / h) : 1;
+  Object.assign($('stage').style, { width: w + 'px', height: h + 'px', transform: `translate(${(innerWidth - w * k) / 2}px, ${(innerHeight - h * k) / 2}px) scale(${k})` });
+  Object.assign($('view').style, { width: w + 'px', height: vh + 'px' });
+  const pr = Math.min(2, devicePixelRatio * k); renderer.setPixelRatio(pr); renderer.setSize(w, vh, false); composer.setPixelRatio(pr); composer.setSize(w, vh);
+  camera.aspect = w / vh; camera.fov = Math.max(37, 2 * Math.atan(Math.tan(15.6 * Math.PI / 180) / camera.aspect) * 180 / Math.PI); camera.updateProjectionMatrix();
+  const half = Math.tan(camera.fov * Math.PI / 360); U.uPx.value = vh * pr / (2 * half);
+  const shore = vh / 2 * (1 + Math.tan(8 * Math.PI / 180) / half); $('year').style.top = $('meaning').style.top = shore + vh * .088 + 'px';     // the captions sit on the water
+  water.getRenderTarget().setSize(Math.round(w * pr * .75), Math.round(vh * pr * .75));
+  if (FIXED !== null) draw(FIXED);
+}
+addEventListener('resize', resize); resize();
+
+// ---------------------------------------------------------------- play
+let t0 = performance.now(), slot = 0, nextAuto = DUR;
+const now = () => (performance.now() - t0) / 1000;
+if (LIVE) {
+  const c = renderer.domElement, ray = new THREE.Raycaster(); let down = null;
+  $('replay').onclick = () => { show(); t0 = performance.now(); nextAuto = DUR; };
+  c.onpointerdown = (e) => { down = { x: e.clientX, y: e.clientY, tx: drag.tx, ty: drag.ty }; c.setPointerCapture(e.pointerId); };
+  c.onpointermove = (e) => { if (!down) return; drag.tx = Math.max(-9, Math.min(9, down.tx - (e.clientX - down.x) * .02)); drag.ty = Math.max(-1.5, Math.min(5, down.ty + (e.clientY - down.y) * .02)); };
+  c.onpointercancel = () => { down = null; };
+  c.onpointerup = (e) => { const click = down && Math.hypot(e.clientX - down.x, e.clientY - down.y) < 6; down = null; if (!click) return;
+    ray.setFromCamera(new THREE.Vector2(e.clientX / innerWidth * 2 - 1, 1 - e.clientY / innerHeight * 2), camera); if (ray.ray.direction.y < .02) return;
+    const p = ray.ray.at((-95 - ray.ray.origin.z) / ray.ray.direction.z, new THREE.Vector3()), left = p.x > 0; meteor(4 + slot++ % (METEORS - 4), now(), p.x, p.y, left ? 3.6 : -.45); };
+}
+window.setTime = draw; window.reelReady = true;
+if (!RENDER && FIXED === null) renderer.setAnimationLoop(() => {
+  const t = now(); if (LIVE && t > nextAuto) { const l = R() < .5; meteor(Math.floor(R() * 4), t, (l ? 1 : -1) * (26 + R() * 14), 44 + R() * 5, l ? 3.36 : -.22); nextAuto = t + 3 + R() * 4; }
+  draw(LIVE ? t : t % DUR);
+});
+</script>
+</body>
+</html>
