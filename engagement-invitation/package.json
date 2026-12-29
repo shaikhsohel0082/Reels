@@ -1,0 +1,6 @@
+{
+  "name": "engagement-invitation",
+  "private": true,
+  "description": "An engagement invitation for Muslim couples: a gold ring, a platinum ring, and two hands. By @CodeMeetsAura",
+  "scripts": { "start": "npx --yes serve -l 5173 ." }
+}

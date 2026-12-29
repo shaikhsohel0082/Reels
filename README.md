@@ -10,6 +10,7 @@ Short creative-coding reels: flowers, trees, portraits and messages drawn entire
 | [christmas-tree-sentences](christmas-tree-sentences/) | A Christmas tree written with "Merry Christmas" in 26 languages | three.js |
 | [christmas-village](christmas-village/) | An endless snowy village you can walk through, and a reel where Santa's sleigh flies past the moon and writes "Merry Christmas" | React Three Fiber, Vite |
 | [code-sakura](code-sakura/) | A 3D cherry-blossom tree that grows out of code in 4 stages | three.js |
+| [engagement-invitation](engagement-invitation/) | An engagement invitation for Muslim couples: a gold and a platinum ring slide onto a hand with mehndi and a hand with a watch, with WhatsApp replies | three.js, SVG, Canvas |
 | [gypsophila-golden](gypsophila-golden/) | A bunch of baby's breath growing under a golden light | three.js |
 | [her-garden](her-garden/) | A 20-second flight into a valley of flowers, from golden hour to night | React Three Fiber, Vite |
 | [i-miss-you-universe](i-miss-you-universe/) | A tiny universe where every star is "I miss you" in 10 languages | three.js |

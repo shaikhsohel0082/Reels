@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#cfdcb8">
+<meta name="description" content="You are invited to an engagement.">
+<meta name="robots" content="noindex">
+<meta property="og:title" content="You are invited to an engagement">
+<link rel="icon" href="data:,">
+<title>Engagement invitation</title>
+<link rel="preconnect" href="https://cdn.jsdelivr.net" crossorigin>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/aref-ruqaa@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/aref-ruqaa@5/700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/alegreya-sans@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/alegreya-sans@5/700.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/amiri-quran@5/400.css">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
+</head>
+<body>
+<main>
+  <section id="hero" aria-label="Announcement">
+    <div class="pin">
+      <canvas id="scene" role="img" aria-label="A gold ring and a platinum ring. As you scroll, the gold ring slides onto a hand with mehndi and the platinum ring onto a hand with a watch."></canvas>
+      <div class="hero-text" id="opening">
+        <p class="bismillah" lang="ar" dir="rtl">بِسْمِ ٱللَّٰهِ ٱلرَّحْمَٰنِ ٱلرَّحِيمِ</p>
+        <h1><span data-t="bride.name"></span> <span class="amp">&amp;</span> <span data-t="groom.name"></span></h1>
+        <p class="lead">are getting engaged, in shaa Allah</p>
+        <p class="when" id="when"></p>
+      </div>
+      <div class="hero-text" id="promise">
+        <h2>Gold for her,<br>platinum for him</h2>
+        <p>Gold is not worn by Muslim men, so <span data-t="groom.name"></span> will wear platinum.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="invite" class="edge">
+    <div class="wrap narrow">
+      <blockquote>
+        <p class="ayah" lang="ar" dir="rtl">وَمِنْ ءَايَٰتِهِۦٓ أَنْ خَلَقَ لَكُم مِّنْ أَنفُسِكُمْ أَزْوَٰجًا لِّتَسْكُنُوٓا۟ إِلَيْهَا وَجَعَلَ بَيْنَكُم مَّوَدَّةً وَرَحْمَةً</p>
+        <p class="meaning">And among His signs is that He created for you spouses from among yourselves, so that you may find tranquillity in them, and He placed between you love and mercy.</p>
+        <footer>Qur’an, Surah Ar-Rum 30:21</footer>
+      </blockquote>
+      <div class="letter">
+        <p id="dear">Assalamu alaikum,</p>
+        <p><span data-t="bride.parents"></span>, together with <span data-t="groom.parents"></span>, invite you and your family to the engagement of their children, <span data-t="bride.fullName"></span> and <span data-t="groom.fullName"></span>.</p>
+      </div>
+    </div>
+  </section>
+
+  <section id="couple" class="edge">
+    <div class="wrap">
+      <h2>What they will wear</h2>
+      <div class="pair">
+        <article id="bride"><div class="costume"></div><div><h3 data-t="bride.fullName"></h3><p>Daughter of <span data-t="bride.parents"></span></p><p class="cloth" data-t="bride.costume"></p></div></article>
+        <article id="groom"><div class="costume"></div><div><h3 data-t="groom.fullName"></h3><p>Son of <span data-t="groom.parents"></span></p><p class="cloth" data-t="groom.costume"></p></div></article>
+      </div>
+    </div>
+  </section>
+
+  <section id="day" class="edge">
+    <div class="wrap split">
+      <div>
+        <h2 id="date"></h2>
+        <p class="hijri" id="hijri"></p>
+        <p class="venue"><strong data-t="venue.name"></strong><br><span data-t="venue.address"></span></p>
+        <p class="actions"><a class="button" id="map" target="_blank" rel="noopener">Open in Google Maps</a><button class="button quiet" id="ics" type="button">Add to calendar</button></p>
+        <p id="countdown"></p>
+      </div>
+      <ol id="programme"></ol>
+    </div>
+    <div class="wrap"><dl id="know"></dl></div>
+  </section>
+
+  <section id="reply" class="edge">
+    <div class="wrap split">
+      <div>
+        <h2>Will you join us?</h2>
+        <p>Please reply by <span data-t="replyBy"></span>. Your answer opens in WhatsApp, ready to send.</p>
+      </div>
+      <form id="form">
+        <label class="field">Your name<input name="name" autocomplete="name" required maxlength="80"></label>
+        <fieldset><legend>Can you come?</legend>
+          <label class="pick"><input type="radio" name="coming" value="yes" checked><span>Yes, in shaa Allah</span></label>
+          <label class="pick"><input type="radio" name="coming" value="no"><span>Sorry, we can’t</span></label></fieldset>
+        <div class="counts" id="counts">
+          <label class="field">Ladies<input name="ladies" type="number" inputmode="numeric" min="0" max="50" value="1"></label>
+          <label class="field">Gentlemen<input name="gentlemen" type="number" inputmode="numeric" min="0" max="50" value="1"></label>
+        </div>
+        <label class="field">A dua or a message for the couple<textarea name="note" rows="3" maxlength="400"></textarea></label>
+        <p id="problem" role="alert"></p>
+        <button class="button" type="submit">Reply on WhatsApp</button>
+      </form>
+    </div>
+    <p class="close">Please remember <span data-t="bride.name"></span> and <span data-t="groom.name"></span> in your duas.</p>
+  </section>
+</main>
+<script type="module" src="page.js"></script>
+</body>
+</html>
