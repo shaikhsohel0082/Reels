@@ -1,0 +1,461 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="theme-color" content="#071b24">
+<meta name="description" content="Two lanterns, one sky. Open it to see what is inside.">
+<meta property="og:title" content="A lantern was lit for you">
+<meta property="og:description" content="Two lanterns, one sky. Open it to see what is inside.">
+<link rel="icon" href="data:,">
+<title>New Year for two</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/gloock@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/figtree@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/figtree@5/600.css">
+<style>
+  :root { color-scheme: dark; --night: #071b24; --panel: #0b2a34; --line: #2c5a63; --cream: #fff3e0; --soft: #b9d0d0; --coral: #ff7a5c; }
+  * { box-sizing: border-box; min-width: 0; }
+  [hidden] { display: none !important; }
+  html, body { height: 100%; }
+  body { margin: 0; background: var(--night); color: var(--cream); font: 16px/1.5 Figtree, system-ui, sans-serif; }
+  h1, h2 { font: 400 40px/1.08 Gloock, Georgia, serif; margin: 0; text-wrap: balance; overflow-wrap: anywhere; }
+  p { margin: 0; }
+  button, .btn { font: 600 16px/1.2 Figtree, system-ui, sans-serif; min-height: 48px; padding: 12px 20px; border-radius: 24px; border: 1px solid var(--line); background: #0b2a34e6; color: var(--cream); cursor: pointer; text-decoration: none; display: inline-flex; align-items: center; justify-content: center; text-align: center; }
+  button:hover, .btn:hover { border-color: var(--soft); }
+  .main { background: var(--coral); border-color: var(--coral); color: #2a0b05; }
+  .main:hover { background: #ff9179; }
+  .plain { background: none; border-color: transparent; text-decoration: underline; text-underline-offset: 4px; }
+  :focus-visible { outline: 3px solid var(--cream); outline-offset: 3px; }
+  .sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
+  /* watching: the sky fills the screen */
+  #sky { display: block; width: 100%; height: 100%; }
+  .watch #view { position: fixed; inset: 0; touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
+  .watch #maker { display: none; }
+  .layer { position: absolute; left: 0; right: 0; padding: 0 20px; display: flex; flex-wrap: wrap; gap: 10px; justify-content: center; text-align: center; }
+  #cover { top: 13%; flex-direction: column; align-items: center; gap: 18px; }
+  #cover p { font-size: 18px; color: #dfeae6; max-width: 32ch; }
+  #left { font: 400 46px/1 Gloock, Georgia, serif; font-variant-numeric: tabular-nums; }
+  #hold, #end { bottom: max(22px, env(safe-area-inset-bottom)); }
+  #hold { flex-direction: column; align-items: center; gap: 2px; }
+  #holdBtn { min-width: 230px; position: relative; overflow: hidden; isolation: isolate; touch-action: none; }
+  #holdBtn i { position: absolute; inset: 0; background: #ffd0bd; transform: scaleX(var(--p, 0)); transform-origin: left; z-index: -1; }
+  #corner { position: absolute; top: 8px; right: 14px; display: flex; gap: 8px; }
+  #corner button { min-height: 44px; padding: 8px 16px; font-size: 14px; }
+
+  /* making: the form beside the sky */
+  .make { display: grid; grid-template-columns: minmax(0, 500px) minmax(0, 1fr); }
+  .make #view { position: sticky; top: 0; height: 100vh; order: 2; }
+  .make .layer, .make #corner { display: none; }
+  #maker { padding: 40px 36px 48px; display: grid; gap: 24px; align-content: start; }
+  #maker > p { color: var(--soft); }
+  form { display: grid; gap: 24px; }
+  .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
+  .field { display: grid; gap: 7px; align-content: start; }
+  label, legend { font-weight: 600; }
+  input[type=text], textarea { width: 100%; font: 16px/1.45 Figtree, system-ui, sans-serif; color: var(--cream); background: var(--panel); border: 1px solid var(--line); border-radius: 10px; padding: 12px 14px; }
+  textarea { resize: vertical; min-height: 78px; }
+  ::placeholder { color: #8fb0b2; }
+  .idea { justify-self: start; min-height: 44px; padding: 6px 0; font-size: 15px; }
+  fieldset { border: 0; margin: 0; padding: 0; }
+  legend { padding: 0 0 7px; }
+  .dots { display: flex; flex-wrap: wrap; gap: 4px; }
+  .dots label { width: 44px; height: 44px; display: grid; place-items: center; cursor: pointer; }
+  .dots input { appearance: none; width: 30px; height: 30px; margin: 0; border-radius: 50%; background: var(--c); cursor: pointer; }
+  .dots input:checked { box-shadow: 0 0 0 3px var(--night), 0 0 0 5px var(--cream); }
+  .when label { display: flex; gap: 10px; align-items: center; min-height: 44px; font-weight: 400; cursor: pointer; }
+  .when input { width: 20px; height: 20px; accent-color: var(--coral); margin: 0; flex: none; }
+  .send { display: flex; flex-wrap: wrap; gap: 10px; }
+  .send .main { flex: 1 1 100%; }
+  .send button:not(.main) { flex: 1 1 140px; }
+  .note { background: #123b45; border-radius: 10px; padding: 12px 16px; font-size: 15px; }
+  #problem { color: #ffb8a4; font-weight: 600; } #problem:empty { display: none; }
+  @media (max-width: 860px) {
+    .make { display: block; }
+    .make #view { position: relative; height: 52vh; height: 52svh; }
+    #maker { padding: 28px 18px 40px; max-width: 620px; margin: 0 auto; }
+    h1 { font-size: 34px; }
+  }
+
+  dialog { border: 1px solid var(--line); border-radius: 18px; background: var(--panel); color: var(--cream); width: min(400px, calc(100vw - 32px)); padding: 22px; text-align: center; }
+  dialog::backdrop { background: #030d12d9; }
+  dialog h2 { font-size: 27px; }
+  dialog > div { display: grid; gap: 14px; }
+  dialog canvas, dialog video { display: block; margin: 0 auto; height: min(48vh, 440px); aspect-ratio: 9/16; border-radius: 10px; background: var(--night); }
+  .bar { height: 6px; border-radius: 3px; background: #1d4b55; overflow: hidden; } .bar i { display: block; height: 100%; width: 0; background: var(--coral); }
+</style>
+</head>
+<body class="watch">
+<main id="view">
+  <canvas id="sky" aria-hidden="true"></canvas>
+  <div id="words" class="sr" aria-live="polite"></div>
+  <div id="cover" class="layer" hidden>
+    <h1 id="coverTitle"></h1>
+    <p id="coverText"></p>
+    <div id="left" role="timer" hidden></div>
+    <button id="open" class="main" type="button">Open it</button>
+  </div>
+  <div id="hold" class="layer" hidden>
+    <button id="holdBtn" class="main" type="button"><i></i><span id="holdText">Hold to bring them together</span></button>
+    <button id="auto" class="plain" type="button">Play it for me</button>
+  </div>
+  <div id="end" class="layer" hidden>
+    <button id="reply" class="main" type="button">Send one back</button>
+    <button id="again" type="button">Watch again</button>
+    <button id="endVideo" type="button">Save as a video</button>
+  </div>
+  <div id="corner"><button id="back" type="button" hidden>Back to editing</button><button id="sound" type="button" aria-pressed="true">Sound on</button></div>
+</main>
+
+<section id="maker">
+  <h1>Two lanterns, one midnight</h1>
+  <p>Light one for your person. They hold the screen to bring your two lanterns together, and the new year begins.</p>
+  <p id="broken" class="note" hidden>That link was cut short, so it can’t be opened. Ask for it to be sent again, or make one of your own here.</p>
+  <form id="form" autocomplete="off" novalidate>
+    <div class="two">
+      <div class="field"><label for="from">Your name</label><input id="from" type="text" maxlength="24" placeholder="Zayn">
+        <fieldset><legend class="sr">Your lantern’s colour</legend><div class="dots" id="ca"></div></fieldset></div>
+      <div class="field"><label for="to">Their name</label><input id="to" type="text" maxlength="24" placeholder="Ayesha">
+        <fieldset><legend class="sr">Their lantern’s colour</legend><div class="dots" id="cb"></div></fieldset></div>
+    </div>
+    <div class="field"><label for="memory">A moment you keep from <span data-old></span></label><textarea id="memory" rows="2" maxlength="120"></textarea><button class="plain idea" data-idea="memory" type="button">Give me an idea</button></div>
+    <div class="field"><label for="promise">Your promise for <span data-new></span></label><textarea id="promise" rows="2" maxlength="120"></textarea><button class="plain idea" data-idea="promise" type="button">Give me an idea</button></div>
+    <fieldset class="when"><legend>When can they open it?</legend>
+      <label><input type="radio" name="seal" id="now" value="0" checked>Right away</label>
+      <label id="sealRow"><input type="radio" name="seal" id="midnight" value="1">At midnight on 1 January, on their clock</label>
+    </fieldset>
+    <p id="problem" role="alert"></p>
+    <p id="local" class="note" hidden>This page is running on your own computer, so its links open only here. Put the folder online to send links (the README shows how), or send the video, which works now.</p>
+    <div class="send">
+      <button id="whatsapp" class="main" type="submit">Send on WhatsApp</button>
+      <button id="preview" type="button">See it first</button>
+      <button id="copy" type="button">Copy the link</button>
+      <button id="share" type="button" hidden>Other apps</button>
+      <button id="makeVideo" type="button">Save as a video</button>
+    </div>
+    <p style="color:var(--soft);font-size:15px">Your words travel inside the link itself and are not saved on any server. Anyone who has the link can read them.</p>
+  </form>
+</section>
+
+<dialog id="film" aria-labelledby="filmTitle"><div>
+  <h2 id="filmTitle"></h2><p id="filmText" role="status"></p>
+  <canvas id="filmCanvas" width="720" height="1280"></canvas><video id="filmVideo" controls playsinline hidden></video>
+  <div class="bar" id="filmBar"><i></i></div>
+  <button id="filmShare" class="main" type="button" hidden>Send the video</button>
+  <a id="filmSave" class="btn" hidden>Download</a>
+  <button id="filmClose" type="button">Cancel</button>
+</div></dialog>
+
+<script>
+// Two lanterns start on opposite shores, meet at midnight and burst into a heart.
+// The whole show is one function of the time t: draw(ctx, W, data, t, clock). The screen and the video both use it.
+// by @CodeMeetsAura, change anything you like.
+{
+// ---------------------------------------------------------------- settings
+const COLOURS = [['Coral', '#ff6b4a'], ['Rose', '#ff5c9a'], ['Marigold', '#ffb02e'], ['Sky', '#5cc8ff'], ['Jade', '#5fe0a8'], ['Lilac', '#b79cff']];
+const IDEAS = {
+  memory: ['That long walk when neither of us wanted to go home.', 'You laughing so hard you couldn’t finish the story.', 'Every call that was only meant to last five minutes.', 'The day it rained and we stayed out anyway.'],
+  promise: ['Fewer screens and more evenings with you.', 'Wherever this year takes us, I’ll save you the seat next to mine.', 'I’ll listen first, and I’ll always bring the snacks.', 'One new place together, even if it is only a new street.'],
+};
+const MEET = 2.4, MET = 9, MIDNIGHT = 12.6, END = 19, FILM = 23;      // seconds. Between MEET and MET time only moves while they hold
+const H = 1280, SEA = 1010, HEART = 430;                             // the picture is always 1280 units tall
+const SERIF = 'Gloock, "Noto Serif", "Nirmala UI", Georgia, serif', SANS = 'Figtree, "Nirmala UI", system-ui, sans-serif';
+
+const $ = (id) => document.getElementById(id), today = new Date();
+const YEAR = today.getMonth() === 0 ? today.getFullYear() : today.getFullYear() + 1;      // in January the new year is this one
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x)), sm = (a, b, x) => { const k = clamp((x - a) / (b - a)); return k * k * (3 - 2 * k); };
+const mix = (a, b, k) => a + (b - a) * k, rnd = (n) => { const x = Math.sin(n * 127.1 + 311.7) * 43758.5453; return x - Math.floor(x); };
+
+// ---------------------------------------------------------------- the message lives in the link, after the #, so it never reaches a server
+const pack = (d) => btoa(String.fromCharCode(...new TextEncoder().encode(JSON.stringify([1, d.year, d.from, d.to, d.memory, d.promise, d.ca, d.cb, d.seal])))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+function unpack(s) {
+  const a = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(Uint8Array.from(atob(s.replace(/-/g, '+').replace(/_/g, '/')), (c) => c.charCodeAt(0))));
+  const text = (v, n) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n), colour = (v) => (Number.isInteger(v) && COLOURS[v] ? v : 0);
+  const d = { year: a[1], from: text(a[2], 24), to: text(a[3], 24), memory: text(a[4], 120), promise: text(a[5], 120), ca: colour(a[6]), cb: colour(a[7]), seal: a[8] === 1 ? 1 : 0 };
+  if (a[0] !== 1 || !(Number.isInteger(d.year) && d.year > 2000 && d.year < 3000) || !d.from || !d.to) throw new Error('not a lantern link');
+  return d;
+}
+
+// ---------------------------------------------------------------- small pictures drawn once and reused
+const canvas = (w, h) => { const c = document.createElement('canvas'); c.width = Math.max(1, Math.round(w)); c.height = Math.max(1, Math.round(h)); return c; };
+const glows = {}, lamps = {};
+function glow(col) {
+  if (glows[col]) return glows[col];
+  const c = canvas(128, 128), x = c.getContext('2d'), g = x.createRadialGradient(64, 64, 0, 64, 64, 64);
+  g.addColorStop(0, '#fff'); g.addColorStop(.12, col); g.addColorStop(.4, col + '55'); g.addColorStop(1, col + '00'); x.fillStyle = g; x.fillRect(0, 0, 128, 128);
+  return glows[col] = c;
+}
+function lamp(col) {                                                 // a paper sky lantern, lit from below
+  if (lamps[col]) return lamps[col];
+  const c = canvas(240, 300), x = c.getContext('2d'); x.translate(120, 0);
+  const body = () => { x.beginPath(); x.moveTo(-58, 262); x.bezierCurveTo(-72, 200, -104, 120, -92, 66); x.bezierCurveTo(-82, 18, -40, 8, 0, 8); x.bezierCurveTo(40, 8, 82, 18, 92, 66); x.bezierCurveTo(104, 120, 72, 200, 58, 262); x.closePath(); };
+  body(); x.fillStyle = col; x.fill(); x.save(); x.clip();
+  let g = x.createLinearGradient(0, 0, 0, 270); g.addColorStop(0, '#1a0820aa'); g.addColorStop(.4, '#1a082022'); g.addColorStop(.62, '#fff0'); x.fillStyle = g; x.fillRect(-120, 0, 240, 300);
+  g = x.createRadialGradient(0, 246, 4, 0, 216, 160); g.addColorStop(0, '#fffdf0'); g.addColorStop(.3, '#ffeeb8dd'); g.addColorStop(1, '#ffd98000'); x.fillStyle = g; x.fillRect(-120, 0, 240, 300);
+  x.lineWidth = 2; for (const k of [-.62, -.2, .2, .62]) { x.strokeStyle = '#3a10202e'; x.beginPath(); x.moveTo(k * 40, 6); x.bezierCurveTo(k * 130, 50, k * 122, 160, k * 62, 264); x.stroke(); }
+  g = x.createLinearGradient(-100, 0, 100, 0); g.addColorStop(0, '#fff3'); g.addColorStop(.25, '#fff0'); g.addColorStop(.75, '#0000'); g.addColorStop(1, '#2a0a2a55'); x.fillStyle = g; x.fillRect(-120, 0, 240, 300); x.restore();
+  x.strokeStyle = '#5a2418'; x.lineWidth = 6; x.beginPath(); x.ellipse(0, 262, 58, 9, 0, 0, 7); x.stroke();
+  x.fillStyle = '#fffbe6'; x.beginPath(); x.ellipse(0, 258, 15, 9, 0, 0, 7); x.fill();
+  return lamps[col] = c;
+}
+const spot = (x, img, px, py, r, a) => { if (a < .004) return; x.globalAlpha = Math.min(1, a); x.drawImage(img, px - r, py - r, r * 2, r * 2); };
+const home = (W) => Math.min(W / 2 - 105, 470);                      // how far each house is from the middle
+
+let backs = [];
+function backdrop(W, scale, d) {                                     // everything that does not move
+  const key = [W.toFixed(1), scale.toFixed(3), d.ca, d.cb].join(), old = backs.find((b) => b.key === key); if (old) return old.c;
+  const c = canvas(W * scale, H * scale), x = c.getContext('2d'); x.scale(scale, scale); x.translate(W / 2, 0);
+  let g = x.createLinearGradient(0, 0, 0, SEA); [[0, '#06171f'], [.45, '#0a2f3a'], [.8, '#1b5159'], [.93, '#52716d'], [1, '#d08a72']].forEach(([s, k]) => g.addColorStop(s, k)); x.fillStyle = g; x.fillRect(-W / 2, 0, W, SEA + 1);
+  for (let i = 0; i < W / 4; i++) { x.globalAlpha = .15 + rnd(i) * .55; x.fillStyle = '#fff6e4'; x.beginPath(); x.arc((rnd(i + .3) - .5) * W, rnd(i + .6) ** 1.4 * 800, .6 + rnd(i + .9) * 1.1, 0, 7); x.fill(); } x.globalAlpha = 1;
+  const ridge = (y, amp, col, s) => { x.fillStyle = col; x.beginPath(); x.moveTo(-W / 2, SEA + 1); for (let u = -W / 2; u <= W / 2 + 8; u += 8) x.lineTo(u, y - amp * (.55 + .3 * Math.sin(u / 97 + s) + .15 * Math.sin(u / 41 + s * 3)) * (.35 + .65 * Math.min(1, Math.abs(u) / 330))); x.lineTo(W / 2 + 8, SEA + 1); x.fill(); };
+  ridge(SEA, 92, '#477072', 1); ridge(SEA, 52, '#29545c', 4);
+  g = x.createLinearGradient(0, SEA, 0, H); [[0, '#a9705f'], [.07, '#3b6265'], [.35, '#123c47'], [1, '#06171f']].forEach(([s, k]) => g.addColorStop(s, k)); x.fillStyle = g; x.fillRect(-W / 2, SEA, W, H - SEA);
+  for (const [side, col] of [[-1, COLOURS[d.ca][1]], [1, COLOURS[d.cb][1]]]) {        // the two shores, each with a house and a lit window
+    const hx = side * home(W); x.save(); x.translate(hx, 0); x.scale(side, 1); x.fillStyle = '#04121a';
+    x.beginPath(); x.moveTo(-128, 1082); x.bezierCurveTo(-90, 1052, -58, 1040, 0, 1034); x.bezierCurveTo(60, 1028, 110, 1004, 170, 996); x.lineTo(W, 980); x.lineTo(W, H); x.lineTo(100, H); x.bezierCurveTo(60, 1190, -40, 1120, -128, 1082); x.fill();
+    x.fillRect(-6, 972, 74, 70); x.beginPath(); x.moveTo(-18, 976); x.lineTo(30, 930); x.lineTo(80, 976); x.fill(); x.fillRect(46, 932, 11, 30);
+    x.beginPath(); x.moveTo(112, 1020); x.quadraticCurveTo(84, 940, 116, 880); x.quadraticCurveTo(148, 940, 122, 1020); x.fill();       // a cypress
+    x.fillStyle = '#ffdc9a'; x.fillRect(8, 992, 20, 24); x.fillStyle = '#04121a'; x.fillRect(17, 992, 2, 24); x.fillRect(8, 1003, 20, 2);
+    x.globalCompositeOperation = 'lighter'; spot(x, glow(col), 18, 1004, 62, .42); x.restore(); x.globalAlpha = 1;
+  }
+  backs = [{ key, c }, ...backs].slice(0, 2); return c;
+}
+
+// ---------------------------------------------------------------- words
+const splitter = window.Intl && Intl.Segmenter ? new Intl.Segmenter() : null, letters = (s) => (splitter ? [...splitter.segment(s)].map((p) => p.segment) : [...s]);
+function lines(x, text, width) {
+  const out = []; let line = '';
+  for (const word of text.split(' ')) {
+    const next = line ? line + ' ' + word : word;
+    if (x.measureText(next).width <= width) { line = next; continue; }
+    if (line) out.push(line); line = '';
+    if (x.measureText(word).width <= width) { line = word; continue; }
+    for (const ch of letters(word)) { if (x.measureText(line + ch).width > width) { out.push(line); line = ''; } line += ch; }      // languages without spaces
+  }
+  if (line) out.push(line); return out;
+}
+function write(x, text, y, size, a, { font = SERIF, width = 560, col = '#fff3e0', max = 1, at = 0, weight = 400 } = {}) {
+  if (a <= 0 || !text) return 0;
+  x.globalAlpha = a; x.fillStyle = col; x.textAlign = 'center'; x.textBaseline = 'alphabetic'; x.direction = /[\u0590-\u08ff]/.test(text) ? 'rtl' : 'ltr';
+  let rows; for (;; size *= .94) { x.font = `${weight} ${size}px ${font}`; rows = max === 1 ? [text] : lines(x, text, width); if (size < 14 || (rows.length <= max && rows.every((r) => x.measureText(r).width <= width))) break; }
+  rows.forEach((r, i) => x.fillText(r, at, y + i * size * 1.32)); return rows.length * size * 1.32;
+}
+
+// ---------------------------------------------------------------- the heart: 760 sparks, each with its own place
+const curve = Array.from({ length: 1001 }, (_, i) => { const a = i / 1000 * 6.28319; return [Math.sin(a) ** 3, -(13 * Math.cos(a) - 5 * Math.cos(2 * a) - 2 * Math.cos(3 * a) - Math.cos(4 * a)) / 16]; });
+const along = [0]; for (let i = 1; i <= 1000; i++) along.push(along[i - 1] + Math.hypot(curve[i][0] - curve[i - 1][0], curve[i][1] - curve[i - 1][1]));      // so they spread evenly around the line
+const sparks = Array.from({ length: 760 }, (_, i) => {
+  const far = rnd(i) * along[1000], [hx, hy] = curve[along.findIndex((v) => v >= far)], edge = i % 5 ? 1 - rnd(i + .2) * .1 : .72 + rnd(i + .2) * .25;
+  return { x: hx * edge, y: hy * edge, r: 3 + rnd(i + .4) ** 3 * 11, s: rnd(i + .5), late: rnd(i + .7) * .35 };
+});
+const paint = ['#ffd9a0', ...COLOURS.map((c) => c[1])];
+
+function draw(x, W, d, t, clock, scale) {
+  const A = COLOURS[d.ca][1], B = COLOURS[d.cb][1], width = Math.min(W - 70, 580), after = t - MIDNIGHT, lit = sm(0, .5, after);
+  x.setTransform(1, 0, 0, 1, 0, 0); x.globalAlpha = 1; x.globalCompositeOperation = 'source-over'; x.drawImage(backdrop(W, scale, d), 0, 0, x.canvas.width, x.canvas.height);
+  x.setTransform(scale, 0, 0, scale, x.canvas.width / 2, 0); x.globalCompositeOperation = 'lighter';
+  for (let i = 0; i < 26; i++) spot(x, glow('#ffd9a0'), (rnd(i + 70) - .5) * W, rnd(i + 90) * 760, 5 + rnd(i + 50) * 6, .35 + .35 * Math.sin(clock * (1 + rnd(i)) + i * 9));
+
+  // where the lanterns are
+  const p = sm(MEET, MET, t), close = sm(MET, MIDNIGHT, t), gap = mix(mix(home(W) - 20, 74, p), 50, close), y = mix(785, 470, p) + Math.sin(clock * 1.1) * 7, gone = 1 - sm(0, .35, after);
+
+  if (after > .8) for (let i = 0; i < 16; i++) {                     // far away, other people let theirs go too
+    const k = (after - .8 - i * .35) / 26 + (after > 26 ? i * .06 : 0); if (k <= 0) continue; const q = k % 1, s = 11 + rnd(i + 5) * 13, u = (rnd(i + 11) - .5) * W * .94 + Math.sin(clock * .4 + i) * 9, v = SEA - 30 - q * 960, a = sm(0, .05, q) * (1 - sm(.8, 1, q)) * .8 * (1 - .88 * sm(2, 4, after) * sm(660, 700, v) * (1 - sm(width / 2 + 10, width / 2 + 60, Math.abs(u))));   // they dim behind the words
+   
+    spot(x, glow('#ffb87a'), u, v, s * 2.4, a * .45); x.globalAlpha = a; x.globalCompositeOperation = 'source-over'; x.drawImage(lamp(paint[1 + i % 3]), u - s * .8, v - s, s * 1.6, s * 2); x.globalCompositeOperation = 'lighter';
+  }
+
+  if (after > .5) {                                                  // fireworks, softer once there is something to read
+    const step = calm ? 1.6 : .62, last = Math.floor((after - .5) / step); x.lineCap = 'round';
+    for (let i = Math.max(0, last - 4); i <= last; i++) {
+      const age = after - .5 - i * step; if (age > 2.4) continue;
+      const cx = (i % 2 ? 1 : -1) * W * (.2 + rnd(i + 21) * .24), cy = 130 + rnd(i + 31) * 560, r = (120 + rnd(i + 41) * 110) * (1 - Math.exp(-2.8 * age)), a = Math.exp(-age * 1.1) * (1 - sm(1.5, 2.4, age)) * mix(1, .5, sm(2, 5, after)), col = paint[i % 3 === 0 ? 0 : i % 3 === 1 ? d.ca + 1 : d.cb + 1], drop = 26 * age * age;
+      x.strokeStyle = col; x.lineWidth = 2.2; x.globalAlpha = a * .75; x.beginPath();
+      for (let k = 0; k < 54; k++) { const q = k * 2.39996, m = r * Math.sqrt((k + 8) / 62), n = m * (.72 + .2 * Math.min(1, age)); x.moveTo(cx + Math.cos(q) * n, cy + Math.sin(q) * n + drop * .8); x.lineTo(cx + Math.cos(q) * m, cy + Math.sin(q) * m + drop); } x.stroke();
+      for (let k = 0; k < 54; k++) { const q = k * 2.39996, m = r * Math.sqrt((k + 8) / 62); spot(x, glow(col), cx + Math.cos(q) * m, cy + Math.sin(q) * m + drop, 7, a * (.7 + .3 * Math.sin(clock * 20 + k * 5))); }
+      spot(x, glow(col), cx, SEA + 60, 190, a * .16); spot(x, glow(col), cx, cy, 170, .7 * Math.exp(-age * 5));
+    }
+  }
+
+  const ripple = (cx, col, a) => { x.fillStyle = col; for (let i = 0; i < 17; i++) { const v = SEA + 6 + i * 13 + i * i * .22, w = (13 + i * 2.7) * (.65 + .35 * Math.sin(clock * 1.7 + i * 1.9)); x.globalAlpha = Math.max(0, a * (1 - i / 17)); x.fillRect(cx - w + Math.sin(clock * 1.3 + i * 1.3) * (3 + i * .7), v, w * 2, 3); } };
+  const over = 1 - sm(home(W) - 190, home(W) - 60, gap);             // the light falls on the water only when a lantern is over it
+  ripple(-gap, A, .55 * over * gone); ripple(gap, B, .55 * over * gone); ripple(-26, A, .42 * lit); ripple(26, B, .42 * lit);
+
+  if (after > 0) {
+    const big = Math.min(W * .4, 250), beat = 1 + (calm ? 0 : .022 * Math.sin(clock * 2.4) * sm(2, 3, after));
+    spot(x, glow(A), -big * .4, HEART, big * 1.6, .16 * lit); spot(x, glow(B), big * .4, HEART, big * 1.6, .16 * lit);
+    for (const [i, s] of sparks.entries()) {
+      const g = 1 - Math.exp(-3.4 * Math.max(0, after - s.late * .5)), over2 = 1 + .22 * Math.sin(Math.min(1, after / 1.6) * 3.1416), warm = i % 6 === 0;
+      spot(x, glow(warm ? '#ffd9a0' : s.x + (s.s - .5) * .5 < 0 ? A : B), s.x * big * g * over2 * beat, mix(470, HEART, g) + s.y * big * g * over2 * beat, s.r * (1 + 1.4 * Math.exp(-after * 2)), .5 + .45 * Math.sin(clock * (1.5 + s.s * 3) + s.s * 50));
+    }
+  }
+
+  x.globalAlpha = 1;
+  if (gone > 0) for (const [side, col, name] of [[-1, A, d.from], [1, B, d.to]]) {
+    const px = side * gap, py = y + Math.sin(clock * 1.4 + side) * 5, tilt = side * -.07 * Math.sin(p * 3.1416) + Math.sin(clock * .9 + side * 2) * .025, puff = .9 + .1 * Math.sin(clock * 7 + side * 3);
+    x.globalCompositeOperation = 'lighter'; spot(x, glow(col), px, py, 210 + close * 60, .5 * puff * gone);
+    x.globalCompositeOperation = 'source-over'; x.save(); x.translate(px, py); x.rotate(tilt); x.globalAlpha = gone; x.drawImage(lamp(col), -52, -65, 104, 130); x.restore();
+    write(x, name, py + 112, 30, gone * (1 - sm(.5, 1, close)), { at: px, width: Math.min(190, gap * 2 - 14, (W / 2 - gap) * 2 - 14), weight: 600, font: SANS });
+  }
+  x.globalCompositeOperation = 'source-over';
+
+  // the words
+  const intro = sm(.2, 1, t) * (1 - sm(MEET + .1, MEET + .8, t)); write(x, `For ${d.to}`, 240, 78, intro, { width }); write(x, `from ${d.from}`, 300, 34, intro, { width, font: SANS });
+  if (d.memory) { const a = sm(MEET + .7, MEET + 1.5, t) * (1 - sm(MET + .1, MET + .5, t)); write(x, `A moment I keep from ${d.year - 1}`, 142, 25, a, { width, font: SANS, weight: 600, col: '#ffd3b8' }); write(x, d.memory, 192, 36, a, { width, max: 4 }); }
+  for (let n = 3; n > 0; n--) { const k = t - (MIDNIGHT - n); if (k >= 0 && k < 1) write(x, String(n), 290 + 14 * (1 - sm(0, .2, k)), 200, sm(0, .14, k) * (1 - sm(.75, 1, k)), {}); }
+  write(x, 'Happy New Year', 160, 70, sm(.7, 1.6, after), { width });
+  write(x, String(d.year), HEART + 38, 138, sm(1, 1.9, after), { width: Math.min(W * .56, 340) });
+  const promise = sm(4.2, 5.2, after); write(x, `${d.from} & ${d.to}`, 742, 48, sm(2.4, 3.3, after), { width });
+  if (d.promise) { write(x, `My promise for ${d.year}`, 806, 25, promise, { width, font: SANS, weight: 600, col: '#ffd3b8' }); write(x, d.promise, 851, 34, promise, { width, max: 4 }); }
+  if (!calm && after > 0 && after < .7) { x.globalAlpha = .5 * (1 - after / .7) ** 2; x.fillStyle = '#ffe3c4'; x.fillRect(-W / 2, 0, W, H); }
+  x.globalAlpha = 1;
+}
+
+// ---------------------------------------------------------------- sound: a few soft notes made in the browser
+let audio = null, out = null, noise = null, loud = true;
+const TUNE = []; [220, 277.18, 329.63, 440, 369.99, 329.63, 277.18, 246.94].forEach((f, i, a) => { for (let k = 0; k < 4; k++) TUNE.push([.3 + (i + k * a.length) * .75, f * (k % 2 ? 1.5 : 1), .1]); });
+const SCORE = [...TUNE.filter(([s]) => s < MIDNIGHT - 3.1 || s > MIDNIGHT + 1.4), [MIDNIGHT - 3, 440, .2], [MIDNIGHT - 2, 440, .2], [MIDNIGHT - 1, 440, .2], ...[220, 277.18, 329.63, 440, 659.26, 880].map((f, i) => [MIDNIGHT + i * .05, f, .17])];
+function wake() {
+  try {
+    if (!audio) { audio = new (window.AudioContext || window.webkitAudioContext)(); out = audio.createGain(); out.gain.value = loud ? .8 : 0; out.connect(audio.destination);
+      noise = audio.createBuffer(1, audio.sampleRate * 1.2, audio.sampleRate); const n = noise.getChannelData(0); for (let i = 0; i < n.length; i++) n[i] = (Math.random() * 2 - 1) * Math.exp(-i / audio.sampleRate * 5); }
+    audio.resume();
+  } catch (e) { audio = null; }
+}
+function sing(from, to, bus) {                                       // plays what falls between two moments of the show
+  if (!audio || !bus || to <= from || to - from > .5) return; const now = audio.currentTime;
+  for (const [at, f, v] of SCORE) if (at > from && at <= to) for (const [m, k] of [[1, 1], [2.003, .25]]) { const o = audio.createOscillator(), g = audio.createGain(); o.frequency.value = f * m; g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(v * k, now + .015); g.gain.exponentialRampToValueAtTime(.0001, now + 2.4); o.connect(g).connect(bus); o.start(now); o.stop(now + 2.5); }
+  const boom = (v) => { const s = audio.createBufferSource(), l = audio.createBiquadFilter(), g = audio.createGain(); s.buffer = noise; l.type = 'lowpass'; l.frequency.value = 320; g.gain.value = v; s.connect(l).connect(g).connect(bus); s.start(now); };
+  if (MIDNIGHT > from && MIDNIGHT <= to) boom(1); for (let i = 0; i < 16; i++) { const at = MIDNIGHT + .5 + i * (calm ? 1.6 : .62); if (at > from && at <= to) boom(.4 - i * .02); }
+}
+
+// ---------------------------------------------------------------- the state of the page
+const Q = new URLSearchParams(location.search), FIXED = Q.has('t') ? parseFloat(Q.get('t')) || 0 : null;
+const SAMPLE = { year: YEAR, from: 'Zayn', to: 'Ayesha', memory: IDEAS.memory[0], promise: IDEAS.promise[1], ca: 0, cb: 1, seal: 0 };
+let mode = 'make', data = SAMPLE, mine = false, t = 0, playing = false, holding = false, auto = false, look = 6.4, filming = false, prev = 0;
+const sky = $('sky'), ctx = sky.getContext('2d');
+let size = { W: 720, scale: 1 };
+const fit = () => { const r = sky.getBoundingClientRect(), k = Math.min(devicePixelRatio || 1, 2); if (!r.width || !r.height) return; sky.width = Math.round(r.width * k); sky.height = Math.round(r.height * k); size = { W: H * r.width / r.height, scale: sky.height / H }; };
+new ResizeObserver(fit).observe(sky); fit();
+
+function setMode(m) { mode = m; document.body.className = m === 'make' ? 'make' : 'watch'; for (const id of ['cover', 'hold', 'end']) $(id).hidden = true; $('back').hidden = !mine; holding = playing = auto = false; scrollTo(0, 0); fit(); }
+
+function watch(d, own = false) {
+  data = d; mine = own; t = 0; setMode('watch'); $('words').textContent = '';
+  $('coverTitle').textContent = `${d.from} lit a lantern for you, ${d.to}`; $('cover').hidden = false; seal();
+}
+function seal() {                                                    // a gentle wait for midnight, not a lock
+  const left = data.seal && !mine ? new Date(data.year, 0, 1) - Date.now() : 0, wait = left > 0; $('left').hidden = !wait; $('open').hidden = wait;
+  if (!wait) { $('coverText').textContent = 'Turn your sound on.'; return; }
+  const s = Math.ceil(left / 1000), n = [Math.floor(s / 86400), Math.floor(s / 3600) % 24, Math.floor(s / 60) % 60, s % 60].map((v) => String(v).padStart(2, '0'));
+  $('coverText').textContent = 'It opens at midnight, when the new year begins. Keep this link.'; const text = (n[0] === '00' ? '' : `${+n[0]}d `) + n.slice(1).join(':'); if ($('left').textContent !== text) $('left').textContent = text;
+}
+setInterval(() => { if (mode === 'watch' && !$('cover').hidden) seal(); }, 500);
+
+$('open').onclick = () => { wake(); $('cover').hidden = true; playing = true; t = 0; $('words').textContent = `For ${data.to}, from ${data.from}. Hold the button to bring the two lanterns together, or choose Play it for me.`; };
+$('again').onclick = () => { wake(); $('end').hidden = true; auto = false; t = 0; playing = true; };
+$('auto').onclick = () => { auto = true; $('hold').hidden = true; };
+const grab = () => { if (mode === 'watch' && playing && t >= MEET && t < MET) { holding = true; } }, letGo = () => { holding = false; if (audio && audio.state === 'suspended' && playing) audio.resume(); };
+$('view').addEventListener('pointerdown', (e) => { if (!e.target.closest('#auto, #corner')) grab(); });
+for (const e of ['pointerup', 'pointercancel', 'blur']) addEventListener(e, letGo);
+$('view').addEventListener('contextmenu', (e) => { if (mode === 'watch') e.preventDefault(); });
+$('holdBtn').addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') { e.preventDefault(); grab(); } }); $('holdBtn').addEventListener('keyup', letGo);
+$('sound').onclick = () => { loud = !loud; $('sound').textContent = loud ? 'Sound on' : 'Sound off'; $('sound').setAttribute('aria-pressed', loud); if (out) out.gain.value = loud ? .8 : 0; };
+
+function frame(ms) {
+  requestAnimationFrame(frame); const dt = Math.min(.05, (ms - prev) / 1000 || 0); prev = ms; if (filming) return;
+  let show = t;
+  if (FIXED !== null) show = FIXED;
+  else if (mode === 'make') show = look;
+  else if (playing) {
+    const gate = t >= MEET && t < MET && !auto, was = t;
+    if (!gate || holding) t = gate ? Math.min(MET, t + dt) : t < MEET && !auto ? Math.min(MEET, t + dt) : t + dt;
+    if (loud) sing(was, t, out); $('hold').hidden = !(t >= MEET && t < MET && !auto);
+    if (!$('hold').hidden) { $('holdBtn').style.setProperty('--p', (t - MEET) / (MET - MEET)); const s = holding ? 'Keep holding' : t > MEET + .1 ? 'Don’t let go yet' : 'Hold to bring them together'; if ($('holdText').textContent !== s) $('holdText').textContent = s; }
+    if (was < END && t >= END) { $('end').hidden = false; $('words').textContent = `Happy New Year ${data.year}. ${data.from} and ${data.to}. ${data.memory ? `A moment I keep from ${data.year - 1}: ${data.memory}` : ''} ${data.promise ? `My promise for ${data.year}: ${data.promise}` : ''}`; }
+    show = t;
+  }
+  draw(ctx, size.W, data, show, FIXED !== null ? FIXED : calm ? 0 : ms / 1000, size.scale);
+}
+
+// ---------------------------------------------------------------- the form
+for (const [id, first] of [['ca', 0], ['cb', 1]]) COLOURS.forEach(([name, hex], i) => { const l = document.createElement('label'), r = document.createElement('input'); r.type = 'radio'; r.name = id; r.value = i; r.checked = i === first; r.setAttribute('aria-label', name); l.title = name; l.style.setProperty('--c', hex); l.append(r); $(id).append(l); });
+for (const e of document.querySelectorAll('[data-old]')) e.textContent = YEAR - 1; for (const e of document.querySelectorAll('[data-new]')) e.textContent = YEAR;
+$('sealRow').hidden = Date.now() >= new Date(YEAR, 0, 1);
+$('local').hidden = !(location.protocol === 'file:' || /^(localhost|127\.|192\.168\.|10\.|\[::1\])/.test(location.hostname));
+$('share').hidden = !navigator.share;
+const picked = (n) => +document.querySelector(`input[name=${n}]:checked`).value, val = (id) => $(id).value.replace(/\s+/g, ' ').trim();
+const read = () => ({ year: YEAR, from: val('from'), to: val('to'), memory: val('memory'), promise: val('promise'), ca: picked('ca'), cb: picked('cb'), seal: $('sealRow').hidden ? 0 : picked('seal') });
+const refresh = () => { const d = read(); data = { ...d, from: d.from || SAMPLE.from, to: d.to || SAMPLE.to, memory: d.memory || SAMPLE.memory, promise: d.promise || SAMPLE.promise }; for (const b of document.querySelectorAll('.idea')) { const v = $(b.dataset.idea).value; b.hidden = !!v.trim() && !IDEAS[b.dataset.idea].includes(v); } };
+for (const [k, list] of Object.entries(IDEAS)) $(k).placeholder = list[0];
+$('form').addEventListener('input', () => { $('problem').textContent = ''; refresh(); });
+$('form').addEventListener('focusin', (e) => { look = e.target.id === 'promise' || e.target.dataset.idea === 'promise' ? 21 : e.target.id === 'memory' || e.target.dataset.idea === 'memory' ? 7.6 : 6.4; });
+for (const b of document.querySelectorAll('.idea')) b.onclick = () => { const k = b.dataset.idea, i = IDEAS[k].indexOf($(k).value); $(k).value = IDEAS[k][(i + 1) % IDEAS[k].length]; b.textContent = 'Another idea'; look = k === 'promise' ? 21 : 7.6; refresh(); };
+
+function ready() {                                                   // the finished message, or a word on what is missing
+  const d = read(), miss = !d.from ? 'from' : !d.to ? 'to' : ''; if (!miss) return d;
+  $('problem').textContent = miss === 'from' ? 'Add your name, so they know who lit it.' : 'Add their name, so the lantern knows where to go.'; $(miss).focus(); return null;
+}
+const link = (d) => location.href.split(/[?#]/)[0] + '#for=' + pack(d);
+const note = (d) => `${d.to}, I lit a lantern for you.${d.seal ? ' It opens at midnight on 1 January.' : ''}`;
+$('form').addEventListener('submit', (e) => { e.preventDefault(); const d = ready(); if (d) window.open('https://wa.me/?text=' + encodeURIComponent(`${note(d)}\n${link(d)}`), '_blank', 'noopener'); });
+$('copy').onclick = async () => {
+  const d = ready(); if (!d) return; const url = link(d); let ok = true;
+  try { await navigator.clipboard.writeText(url); } catch (e) { const a = document.createElement('textarea'); a.value = url; document.body.append(a); a.select(); ok = document.execCommand('copy'); a.remove(); }
+  $('copy').textContent = ok ? 'Copied' : 'Could not copy'; setTimeout(() => { $('copy').textContent = 'Copy the link'; }, 2000);
+};
+$('share').onclick = async () => { const d = ready(); if (d) try { await navigator.share({ text: note(d), url: link(d) }); } catch (e) { if (e.name !== 'AbortError') $('problem').textContent = 'Sharing did not open. Copy the link instead.'; } };
+$('preview').onclick = () => { const d = ready(); if (d) watch(d, true); };
+$('back').onclick = () => { mine = false; setMode('make'); refresh(); };
+$('reply').onclick = () => {                                         // the same page, with the names the other way round
+  if (mine) { $('back').click(); return; }
+  const d = data; history.replaceState(null, '', location.pathname + location.search); $('from').value = d.to; $('to').value = d.from; $('memory').value = $('promise').value = '';
+  for (const [n, v] of [['ca', d.cb], ['cb', d.ca]]) document.querySelector(`input[name=${n}][value="${v}"]`).checked = true; look = 6.4; setMode('make'); refresh(); $('memory').focus({ preventScroll: true });
+};
+
+// ---------------------------------------------------------------- the video: plays the show once and records it
+let stopFilm = null, filmUrl = '';
+async function film(d) {
+  const box = $('film'), c = $('filmCanvas'), v = $('filmVideo'), type = window.MediaRecorder && c.captureStream ? ['video/mp4;codecs=avc1.42E01F,mp4a.40.2', 'video/mp4', 'video/webm;codecs=vp9,opus', 'video/webm'].find((m) => MediaRecorder.isTypeSupported(m)) : null;
+  $('filmShare').hidden = $('filmSave').hidden = v.hidden = true; c.hidden = $('filmBar').hidden = false; $('filmClose').textContent = 'Cancel'; box.showModal();
+  const fail = (s) => { filming = false; stopFilm = null; c.hidden = $('filmBar').hidden = true; $('filmTitle').textContent = 'No video this time'; $('filmText').textContent = s; $('filmClose').textContent = 'Close'; };
+  if (!type) return fail('This browser can’t record video. Open the page in a recent Chrome, Edge or Safari.');
+  $('filmTitle').textContent = 'Making your video'; $('filmText').textContent = `It takes ${FILM} seconds. Keep this page open.`;
+  filming = true; wake(); await document.fonts.ready;
+  const x = c.getContext('2d'), stream = c.captureStream(30), bus = audio ? audio.createGain() : null; let tap = null;
+  if (bus) { tap = audio.createMediaStreamDestination(); bus.gain.value = .8; bus.connect(tap); stream.addTrack(tap.stream.getAudioTracks()[0]); }
+  draw(x, 720, d, 0, 0, 1);
+  let rec; try { rec = new MediaRecorder(stream, { mimeType: type, videoBitsPerSecond: 6e6 }); } catch (e) { return fail('This browser could not start the recording.'); }
+  const parts = []; let why = '', raf = 0, start = 0, was = 0;
+  const finish = (reason) => { why = reason; cancelAnimationFrame(raf); if (rec.state !== 'inactive') rec.stop(); }, away = () => { if (document.hidden) finish('away'); };
+  stopFilm = () => finish('cancel'); document.addEventListener('visibilitychange', away);
+  rec.ondataavailable = (e) => { if (e.data.size) parts.push(e.data); }; rec.onerror = () => finish('error');
+  rec.onstop = () => {
+    document.removeEventListener('visibilitychange', away); stream.getTracks().forEach((k) => k.stop()); if (bus) bus.disconnect(); filming = false; stopFilm = null;
+    if (why === 'cancel') return; if (why === 'away') return fail('The page was hidden, so the recording stopped. Try again and keep it open.'); if (why === 'error' || !parts.length) return fail('The recording stopped early. Please try again.');
+    const mp4 = type.includes('mp4'), blob = new Blob(parts, { type: mp4 ? 'video/mp4' : 'video/webm' }), file = new File([blob], `new-year-${d.year}.${mp4 ? 'mp4' : 'webm'}`, { type: blob.type });
+    if (filmUrl) URL.revokeObjectURL(filmUrl); filmUrl = URL.createObjectURL(blob); v.src = filmUrl; v.hidden = false; c.hidden = $('filmBar').hidden = true;
+    $('filmTitle').textContent = 'Your video is ready'; $('filmText').textContent = mp4 ? 'Send it in a chat or post it as a status.' : 'This browser made a WebM file. WhatsApp may not accept it, so use a recent Chrome or Safari for MP4.';
+    $('filmSave').href = filmUrl; $('filmSave').download = file.name; $('filmSave').hidden = false; $('filmClose').textContent = 'Close';
+    if (navigator.canShare && navigator.canShare({ files: [file] })) { $('filmShare').hidden = false; $('filmShare').onclick = () => navigator.share({ files: [file] }).catch((e) => { if (e.name !== 'AbortError') $('filmText').textContent = 'Sharing did not open. Use Download instead.'; }); }
+  };
+  rec.start(1000);
+  const roll = (ms) => { start = start || ms; const s = (ms - start) / 1000; if (s >= FILM) return finish('done'); sing(was, s, bus); was = s; draw(x, 720, d, s, s, 1); $('filmBar').firstElementChild.style.width = s / FILM * 100 + '%'; raf = requestAnimationFrame(roll); };
+  raf = requestAnimationFrame(roll);
+}
+$('makeVideo').onclick = () => { const d = ready(); if (d) film(d); }; $('endVideo').onclick = () => film(data);
+$('filmClose').onclick = () => $('film').close(); $('film').addEventListener('close', () => { if (stopFilm) stopFilm(); $('filmVideo').pause(); });
+
+// ---------------------------------------------------------------- start: a link opens the lantern, no link opens the form
+addEventListener('hashchange', () => location.reload());
+const sent = location.hash.match(/^#for=(.+)$/); let opened = null;
+if (sent) try { opened = unpack(sent[1]); } catch (e) { $('broken').hidden = false; }
+if (FIXED !== null) { data = opened || SAMPLE; setMode('watch'); $('corner').hidden = true; } else if (opened) watch(opened); else { setMode('make'); refresh(); }
+for (const f of ['40px Gloock', '16px Figtree', '600 16px Figtree']) document.fonts.load(f).catch(() => {});
+requestAnimationFrame(frame);
+}
+</script>
+</body>
+</html>

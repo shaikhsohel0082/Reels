@@ -19,6 +19,7 @@ Short creative-coding reels: flowers, trees, portraits and messages drawn entire
 | [love-letter-portrait](love-letter-portrait/) | Any photo rewritten with "I love you" in 12 languages | Canvas |
 | [love-words-flower](love-words-flower/) | A blooming flower made of ~23,000 "I love you" sentences | three.js, Vite |
 | [name-photo-3d](name-photo-3d/) | A photo written with a name thousands of times, lifted into 3D | three.js, GLSL |
+| [new-year-for-two](new-year-for-two/) | A New Year wish couples send each other: two lanterns meet at midnight and become a heart, by link or as a video | Canvas, Web Audio |
 | [new-year-fireworks](new-year-fireworks/) | "2026" counts down, bursts into fireworks written with "Happy New Year" in 34 languages, and becomes "2027" | three.js, GLSL |
 | [one-tree-four-seasons](one-tree-four-seasons/) | One tree that changes through all four seasons | three.js |
 | [particle-rose-bouquet](particle-rose-bouquet/) | 36 roses blooming from ~460,000 particles | three.js, Vite |
