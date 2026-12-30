@@ -30,6 +30,16 @@ Links only work for other people once the page is online. It is one file, so any
 
 **Save as a video** works without putting anything online. It records a 23-second vertical video (720×1280, with sound) in the browser: MP4 in recent versions of Chrome, Edge and Safari.
 
+## The code reel
+Open http://localhost:5173/code.html to watch the page with its code typing below. To export it as `code.mp4` (28 seconds, 1080×1920, with sound):
+
+```bash
+pip install playwright imageio-ffmpeg
+python render.py
+```
+
+The names and messages in the reel come from `SAMPLE` in `index.html`. The code that types is a shortened version, in `SNIPS` in `code.html`. If you change one, change the other.
+
 ## Make it yours
 Everything is in `index.html`, under "settings":
 

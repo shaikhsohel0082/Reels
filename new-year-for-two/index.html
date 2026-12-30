@@ -455,6 +455,7 @@ if (sent) try { opened = unpack(sent[1]); } catch (e) { $('broken').hidden = fal
 if (FIXED !== null) { data = opened || SAMPLE; setMode('watch'); $('corner').hidden = true; } else if (opened) watch(opened); else { setMode('make'); refresh(); }
 for (const f of ['40px Gloock', '16px Figtree', '600 16px Figtree']) document.fonts.load(f).catch(() => {});
 requestAnimationFrame(frame);
+if (FIXED !== null) window.reel = { set: (at, clock) => { filming = true; draw(ctx, size.W, data, at, clock, size.scale); }, data, SCORE, MEET, MET, MIDNIGHT, END };      // code.html drives the scene with this
 }
 </script>
 </body>
