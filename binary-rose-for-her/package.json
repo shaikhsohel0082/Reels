@@ -1,0 +1,6 @@
+{
+  "name": "binary-rose-for-her",
+  "private": true,
+  "description": "A rose typed in 0s and 1s that blooms, lets go, and becomes her portrait. By @CodeMeetsAura",
+  "scripts": { "start": "npx --yes serve -l 5173 ." }
+}

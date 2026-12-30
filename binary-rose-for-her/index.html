@@ -1,0 +1,375 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<link rel="icon" href="data:,">
+<title>A rose in binary, for her · @CodeMeetsAura</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/figtree@5/600.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/figtree@5/800.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5/400.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fontsource/jetbrains-mono@5/700.css">
+<style>
+  html, body { margin: 0; height: 100%; background: #050306; overflow: hidden; color: #fff; }
+  #stage { position: absolute; left: 0; top: 0; transform-origin: 0 0; overflow: hidden; background: #050306; }
+  #view { position: absolute; left: 0; top: 0; overflow: hidden; }
+  #view canvas { display: block; width: 100% !important; height: 100% !important; }
+  #cap { position: absolute; left: 40px; right: 40px; text-align: center; font: 800 50px/1.12 Figtree, sans-serif; letter-spacing: -.8px; text-wrap: balance; text-shadow: 0 2px 22px #050306, 0 0 6px #050306; }
+  #cap small { display: block; font: 600 27px/1.3 Figtree, sans-serif; letter-spacing: 0; margin-top: 10px; color: #ffc4d8; }
+  #cap em { font-style: normal; color: #ff5c96; }
+  #cap code { font: 700 .92em 'JetBrains Mono', monospace; letter-spacing: 0; color: #ff8db5; }
+  #credit { position: absolute; left: 0; right: 0; text-align: center; font: 600 16px Figtree, sans-serif; color: #ffffff9e; }
+  #ui { position: fixed; left: 14px; top: 14px; display: none; gap: 10px; z-index: 2; }
+  #ui button { font: 600 14px Figtree, sans-serif; color: #ffd3e2; background: #1a0c13; border: 1px solid #6b3049; border-radius: 8px; padding: 9px 14px; cursor: pointer; }
+  #ui button:hover { background: #2b1420; } #ui button:focus-visible { outline: 2px solid #ff8db5; outline-offset: 2px; }
+  #ed { position: absolute; left: 0; right: 0; top: 860px; height: 420px; box-sizing: border-box; background: #0b070a; border-top: 1px solid #3a1c29; overflow: hidden; font-family: 'JetBrains Mono', monospace; display: none; }
+  .row { height: 34px; display: flex; align-items: center; justify-content: space-between; padding: 0 18px; font-size: 15px; color: #a98a96; }
+  .row b { font-weight: 400; color: #ff8db5; } .row .live::before { content: ''; display: inline-block; width: 9px; height: 9px; border-radius: 50%; background: #46d58a; margin-right: 8px; }
+  #code { height: 350px; box-sizing: border-box; padding: 9px 0; border: solid #24121a; border-width: 1px 0; font: 17px/25.5px 'JetBrains Mono', monospace; white-space: pre; color: #eadde2; }
+  #code .n { display: inline-block; width: 38px; text-align: right; margin-right: 16px; color: #5d414c; }
+  #code .k { color: #ff7fae } #code .f { color: #8fc7ff } #code .s { color: #6fe0a2 } #code .d { color: #ffb978 } #code .c { color: #94767f; }
+  #code .cur { display: inline-block; width: 9px; height: 20px; background: #ff5c96; vertical-align: -4px; }
+</style>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js", "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }</script>
+</head>
+<body>
+<div id="stage">
+  <div id="view"><div id="cap"></div><div id="credit">@CodeMeetsAura</div></div>
+  <div id="ed"><div class="row"><span id="file"></span><span class="live" id="state"></span></div><div id="code"></div><div class="row"><span id="frame"></span><b id="bar"></b><span id="count"></span></div></div>
+</div>
+<div id="ui"><button id="replay">Replay</button><button id="pick">Use your own photo</button><input id="photo" type="file" accept="image/*" hidden></div>
+<script type="module">
+// A rose written in binary: stem, leaves, petals, bloom. Then the same bits fly off and draw her.
+// The bits are not random. Read along any petal: they spell "I love you " in ASCII.
+// Everything is a pure function of the time t, so render.py can export it frame by frame.
+// by @CodeMeetsAura, change anything you like.
+import * as THREE from 'three';
+import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
+import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
+import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
+import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
+
+// ---------------------------------------------------------------- settings
+const MESSAGE = 'I love you ';
+const PHOTO = 'girl.jpg';                       // a face on a dark, plain background works best
+const DUR = 23, FPS = 30;
+const PETALS = 27, PETAL_T0 = 3.8, PETAL_T1 = 6.4;
+const BLOOM_T0 = 7.6, BLOOM_T1 = 11.4;          // the bud opens
+const FLY_T0 = 13.7;                            // the petals let go
+const COLS = 236;                               // characters across the portrait
+const CAPTIONS = [                              // [from, to, html]
+  [0, 1.5, 'She said flowers die.'],
+  [1.5, 3.7, 'She said flowers die.<br><em>So I coded one that can’t.</em>'],
+  [4.1, 7.2, 'Every petal is typed<br>in 0s and 1s'],
+  [7.6, 10.6, 'Wait for it to <em>bloom</em>'],
+  [10.9, 13.7, '<code>01001001</code> = I<small>Every petal says “I love you” in binary</small>'],
+  [14.0, 16.4, 'But the rose was<br>never the point'],
+  [17.0, 23.1, 'It was always <em>you</em><small>Send this to your favourite person</small>'],
+];
+
+// ---------------------------------------------------------------- how the page was opened
+const Q = new URLSearchParams(location.search);
+const CODE = Q.has('code'), RENDER = Q.has('render'), FIXED = Q.has('t') ? parseFloat(Q.get('t')) || 0 : null;
+const $ = (id) => document.getElementById(id);
+if (!RENDER && !CODE && FIXED === null && !Q.has('reel')) $('ui').style.display = 'flex';
+let seed = 1001; const R = () => { seed = (seed + 0x6D2B79F5) | 0; let x = Math.imul(seed ^ seed >>> 15, 1 | seed); x = x + Math.imul(x ^ x >>> 7, 61 | x) ^ x; return ((x ^ x >>> 14) >>> 0) / 4294967296; };
+const cl = (x) => Math.min(1, Math.max(0, x)), sm = (a, b, x) => { const k = cl((x - a) / (b - a)); return k * k * (3 - 2 * k); }, mix = (a, b, k) => a + (b - a) * k;
+const BITS = [...new TextEncoder().encode(MESSAGE)].map((b) => b.toString(2).padStart(8, '0')).join('');
+await Promise.all(['800 50px Figtree', '600 27px Figtree', '17px "JetBrains Mono"', '700 96px "JetBrains Mono"'].map((f) => document.fonts.load(f).catch(() => 0)));
+
+// ---------------------------------------------------------------- scene
+const W = 720, H = CODE ? 860 : 1280;
+const renderer = new THREE.WebGLRenderer({ antialias: false, preserveDrawingBuffer: RENDER, powerPreference: 'high-performance' });
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.setPixelRatio(RENDER ? 1.5 : Math.min(2, devicePixelRatio)); renderer.setSize(W, H, false);
+$('view').prepend(renderer.domElement);
+const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(28, W / H, 0.1, 60);
+scene.background = new THREE.Color(0x050306);
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }));
+composer.setPixelRatio(renderer.getPixelRatio()); composer.setSize(W, H);
+composer.addPass(new RenderPass(scene, camera));
+const glow = new UnrealBloomPass(new THREE.Vector2(W, H), 0.3, 0.55, 0.3); composer.addPass(glow); composer.addPass(new OutputPass());
+
+const atlas = (() => { const c = document.createElement('canvas'); c.width = 128; c.height = 128; const x = c.getContext('2d');
+  x.fillStyle = '#fff'; x.font = '700 104px "JetBrains Mono"'; x.textAlign = 'center'; x.textBaseline = 'middle';
+  x.fillText('0', 32, 68); x.fillText('1', 96, 68); const t = new THREE.CanvasTexture(c); t.anisotropy = 8; return t; })();
+const U = { uT: { value: 0 }, uOpen: { value: 0 }, uAtlas: { value: atlas } };
+
+// ---------------------------------------------------------------- the shape of the flower, shared by the glyphs and the dark petals behind them
+// part = (kind, number, k, birth): kind 0 petal, 1 stem, 2 leaf, 3 sepal. k runs from 0 (inner petal) to 1 (outer).
+const SHAPE = `
+  uniform float uT, uOpen;
+  float sm(float a, float b, float x) { return smoothstep(a, b, x); }
+  vec3 stemAt(float v) { float w = sin(uT * .9) * .035 * v * v; return vec3(.15 * (sin(2.3 * v + .4) - sin(2.7)) + w, mix(-2.35, 0., v), .1 * sin(3. * v)); }
+  vec3 toWorld(vec3 p) { float a = .36 + .02 * sin(uT * .8), c = cos(a), s = sin(a), y = uT * .1 - 1.1, cy = cos(y), sy = sin(y);
+    p.xz = mat2(cy, -sy, sy, cy) * p.xz; p.yz = vec2(c * p.y - s * p.z, s * p.y + c * p.z); return p + stemAt(1.); }
+  float opening(float k) { return sm(0., 1., uOpen * 1.45 - (1. - k) * .45); }
+  vec3 petal(float i, float k, vec2 q) {
+    float s = q.x, r = q.y, b = opening(k);
+    float phi = mix(.03 + .1 * k, 1.14 * exp(-2.1 * pow(1. - k, 1.25)), b) + .035 * s + .012 * sin(uT * 1.5 + i);
+    float edge = 1. - .5 * pow(1.25 * s * s - .25, 2.) + .018 * sin(s * 9. + i * 2.1) * r * r;
+    float len = mix(.86, 1.08, k) * (1. + .05 * sin(i * 5.3));
+    float y = 1.95653 * r * r * pow(1.27689 * r - 1., 2.) * sin(phi);
+    float rad = edge * (r * sin(phi) + y * cos(phi)), h = edge * (r * cos(phi) - y * sin(phi));
+    rad += (1. - b) * mix(.05, .33, k) * sin(2.75 * r) + .02 * k * r;
+    h -= b * k * .07 * pow(r, 7.);  rad += b * k * .05 * pow(r, 7.);
+    float a = i * 1.7453 + .25 * sin(i * 3.7) + s * mix(1.2, 1.02, k);
+    return len * vec3(rad * cos(a), h, rad * sin(a)); }
+  vec3 stem(vec2 q) { float a = q.x * 3.14159, r = .047 * (1.2 - .3 * q.y) + .05 * pow(q.y, 22.); return stemAt(q.y) + r * vec3(cos(a), 0., sin(a)); }
+  vec3 leaf(float i, vec2 q, float birth) {
+    float g = sm(-.1, 1.7, uT - birth), s = q.y, at = i < .5 ? .5 : i < 1.5 ? .67 : .24, side = i < .5 ? -1. : 1.;
+    float L = (i < 1.5 ? 1.12 : .82) * mix(.25, 1., g), wid = .235 * L * pow(max(sin(3.14159 * pow(s, .72)), 0.), .85) * mix(.3, 1., g);
+    float droop = mix(.25, 1.25, g) + .05 * sin(uT * 1.1 + i * 2.);
+    vec3 mid = vec3(side * L * (s * .98 - .12 * s * s), L * (1.15 * s - droop * s * s), L * .22 * s * (i - .8));
+    vec3 across = normalize(vec3(-side * .42 * (1. - s), .8, .62));
+    return stemAt(at) + mid + across * q.x * wid + vec3(0., 0., .3) * abs(q.x) * wid; }
+  vec3 sepal(float i, vec2 q) { float s = q.y, b = opening(1.), a = i * 1.2566 + .4 + q.x * .42 * sin(3.14159 * pow(s, .6)) / (.35 + s);
+    float phi = mix(.22, 2.05, b), r = .62 * s * sin(phi) + .05 + (1. - b) * .33 * sin(2.6 * s), h = .62 * s * cos(phi) - .02 + b * .12 * s * s; return vec3(r * cos(a), h, r * sin(a)); }
+  vec3 surface(vec4 part, vec2 q) {
+    if (part.x < .5) return toWorld(petal(part.y, part.z, q));
+    if (part.x < 1.5) return stem(q);
+    if (part.x < 2.5) return leaf(part.y, q, part.w);
+    return toWorld(sepal(part.y, q)); }
+  vec3 paint(vec4 part, vec2 q, vec3 n) {
+    float light = .5 + .5 * dot(n, normalize(vec3(-.45, .75, .6))), rim = pow(q.y, 9.) + .5 * pow(abs(q.x), 10.);
+    if (part.x < .5) { float deep = mix(.05, 1., sm(.12, .95, q.y)) * mix(.62, 1., part.z);
+      return mix(vec3(.2, .002, .04), vec3(.95, .05, .24), pow(light, 2.)) * deep * mix(.3, 1.1, light) + vec3(1., .2, .42) * rim * .55 * deep; }
+    float rib = part.x > 1.5 ? .35 * exp(-60. * q.x * q.x) : 0.;
+    return mix(vec3(.004, .1, .05), vec3(.02, .5, .2), pow(light, 2.2)) * (part.x > 2.5 ? .5 : .85) + vec3(.05, .4, .18) * rib; }
+`;
+
+// ---------------------------------------------------------------- typeset every surface: rows of bits, evenly spaced, like a page
+const CW = 0.0172, CH = 0.0268;                 // size of one character on the flower
+const G = { part: [], uv: [], time: [], bit: [] };
+let cursor = 0; const bit = (i) => +BITS[i % BITS.length];
+const put = (kind, i, k, start, u, v, born, leaves) => { G.part.push(kind, i, k, start); G.uv.push(u, v, bit(cursor++), 0); G.time.push(born, leaves, R(), R()); };
+const petalStart = (n) => mix(PETAL_T0, PETAL_T1, n / PETALS), petalLeaves = (k) => FLY_T0 + (1 - k) * 0.9;
+for (let i = 0; i < PETALS; i++) {              // i = 0 is the heart of the rose
+  const k = i / (PETALS - 1), len = mix(0.86, 1.08, k), phi = 1.14 * Math.exp(-2.1 * (1 - k) ** 1.25), rows = Math.round(len * 1.06 / CH);
+  const near = +(Math.sin(i * 1.7453 + 0.25 * Math.sin(i * 3.7) - 0.1) > 0);      // petals on our side are typed the other way up, so you can read them
+  for (let r = 0; r < rows; r++) {
+    const v = ((near ? r : rows - 1 - r) + 0.7) / rows * 0.995, y = 1.95653 * v * v * (1.27689 * v - 1) ** 2 * Math.sin(phi);
+    const n = Math.max(3, Math.round(len * 0.86 * (v * Math.sin(phi) + y * Math.cos(phi) + 0.03) * 2 * mix(1.2, 1.02, k) / CW));
+    for (let c = 0; c < n; c++) put(0, i, k, near, ((c + 0.5) / n * 2 - 1) * (near ? -1 : 1), v, petalStart(i) + v * 0.75 + R() * 0.25, petalLeaves(k) + (1 - v) * 0.5 + R() * 0.6);
+  }
+}
+for (let r = 0, rows = Math.round(2.4 / CH); r < rows; r++) for (let c = 0; c < 18; c++) { const v = (r + 0.5) / rows; put(1, 0, 0, 0, (c + 0.5) / 9 - 1, v, -0.75 + v * 4.3 + R() * 0.12, FLY_T0 + 1 + (1 - v) * 0.8 + R() * 0.4); }
+[2.0, 2.7, 1.1].forEach((start, i) => { const L = i < 2 ? 1.12 : 0.82, rows = Math.round(L * 1.15 / CW);      // rows run across the leaf
+  for (let r = 0; r < rows; r++) { const v = (r + 0.5) / rows, n = Math.round(0.47 * L * Math.sin(Math.PI * v ** 0.72) ** 0.85 / CH * 1.25); for (let c = 0; c < n; c++) put(2, i, 0, start, (c + 0.5) / n * 2 - 1, v, start + v * 0.9 + R() * 0.2, FLY_T0 + 0.8 + (1 - v) * 0.7 + R() * 0.4); } });
+for (let i = 0; i < 5; i++) for (let r = 0; r < 24; r++) { const v = (r + 0.5) / 24, n = 3 + Math.round(9 * Math.sin(Math.PI * v ** 0.6)); for (let c = 0; c < n; c++) put(3, i, 0, 3.5, (c + 0.5) / n * 2 - 1, v, 3.4 + v * 0.5 + R() * 0.2, FLY_T0 + 0.9 + R() * 0.6); }
+const N = G.uv.length / 4, born = Float32Array.from({ length: N }, (_, i) => G.time[i * 4]).sort();
+
+// ---------------------------------------------------------------- the portrait: every character of a page, as bright as the photo is there
+const PW = 2.7, PH = PW * 1.25, ROWS = Math.round(COLS * 1.25 * CW / CH);
+const goal = new THREE.InstancedBufferAttribute(new Float32Array(N * 4), 4), goalBit = new Float32Array(N);
+async function readPhoto(src) {
+  const img = new Image(); img.src = src; await img.decode();
+  const c = document.createElement('canvas'); c.width = COLS; c.height = ROWS; const x = c.getContext('2d', { willReadFrequently: true });
+  const w = Math.min(img.width, img.height * 0.8), h = w * 1.25; x.imageSmoothingQuality = 'high';
+  x.drawImage(img, (img.width - w) / 2, (img.height - h) * 0.3, w, h, 0, 0, COLS, ROWS);
+  const d = x.getImageData(0, 0, COLS, ROWS).data, lum = Float32Array.from({ length: COLS * ROWS }, (_, i) => (0.3 * d[i * 4] + 0.59 * d[i * 4 + 1] + 0.11 * d[i * 4 + 2]) / 255);
+  const sorted = [...lum].sort((a, b) => a - b), lo = sorted[Math.floor(sorted.length * 0.05)], hi = sorted[Math.floor(sorted.length * 0.992)];
+  const at = (cx, cy) => lum[Math.min(ROWS - 1, Math.max(0, cy)) * COLS + Math.min(COLS - 1, Math.max(0, cx))], cells = [];
+  for (let r = 0; r < ROWS; r++) for (let q = 0; q < COLS; q++) {
+    let near = 0; for (let a = -2; a <= 2; a++) for (let b = -2; b <= 2; b++) near += at(q + a, r + b) / 25;
+    const l = cl((at(q, r) + 0.75 * (at(q, r) - near) - lo) / (hi - lo)), fade = sm(0, 0.07, Math.min((q + 0.5) / COLS, 1 - (q + 0.5) / COLS)) * sm(0, 0.16, 1 - r / ROWS);
+    if (l * fade > 0.018) cells.push([((q + 0.5) / COLS - 0.5) * PW, (0.5 - (r + 0.5) / ROWS) * PH, l * fade, bit(r * COLS + q)]);
+  }
+  cells.sort((a, b) => b[2] - a[2]); cells.length = Math.min(cells.length, N);      // brightest first, if there are more cells than bits
+  // the top of the rose becomes the top of the picture, so the swarm moves as one
+  const height = (i) => { const k = G.part[i * 4], v = G.uv[i * 4 + 1]; return (k === 1 ? v * 2.3 - 2.3 : k === 2 ? -1.1 : k === 3 ? 0 : v * (1 - G.part[i * 4 + 2] * 0.8)) + R() * 0.9; };
+  seed = 77; const order = Array.from({ length: N }, (_, i) => [height(i), i]).sort((a, b) => b[0] - a[0]);
+  cells.sort((a, b) => b[1] - a[1]); goal.array.fill(0);
+  for (let j = 0; j < N; j++) { const i = order[j][1], c = cells[Math.floor(j * cells.length / N)], first = j === 0 || Math.floor((j - 1) * cells.length / N) !== Math.floor(j * cells.length / N);
+    if (first) { goal.array.set([c[0], c[1], c[2], 1], i * 4); goalBit[i] = c[3]; } else { goal.array.set([(R() - 0.5) * 6, (R() - 0.5) * 8, 0, 0], i * 4); goalBit[i] = +(R() < 0.5); } }
+  for (let i = 0; i < N; i++) G.uv[i * 4 + 3] = goalBit[i];
+  goal.needsUpdate = true; if (uvAttr) { uvAttr.array.set(G.uv); uvAttr.needsUpdate = true; }
+}
+let uvAttr = null;
+await readPhoto(PHOTO);
+
+// ---------------------------------------------------------------- dark petals, so the front ones hide the ones behind
+{ const pos = [], part = [], uv = [], time = [], idx = [];
+  const sheet = (kind, i, k, start, nu, nv, birth, leaves) => { const base = uv.length / 2;
+    for (let a = 0; a <= nv; a++) for (let b = 0; b <= nu; b++) { const v = a / nv; pos.push(0, 0, 0); part.push(kind, i, k, start); uv.push(b / nu * 2 - 1, v); time.push(birth(v), leaves(v)); }
+    for (let a = 0; a < nv; a++) for (let b = 0; b < nu; b++) { const p = base + a * (nu + 1) + b, q = p + nu + 1; idx.push(p, p + 1, q, q, p + 1, q + 1); } };
+  for (let i = 0; i < PETALS; i++) { const k = i / (PETALS - 1); sheet(0, i, k, petalStart(i), 40, 40, (v) => petalStart(i) + v * 0.75 + 0.8, (v) => petalLeaves(k) + (1 - v) * 0.5 + 0.35); }
+  sheet(1, 0, 0, 0, 14, 80, (v) => -0.75 + v * 4.3 + 0.75, (v) => FLY_T0 + 1.2 + (1 - v) * 0.8);
+  [2.0, 2.7, 1.1].forEach((s, i) => sheet(2, i, 0, s, 8, 40, (v) => s + v * 0.9 + 0.8, (v) => FLY_T0 + 1 + (1 - v) * 0.7));
+  const g = new THREE.BufferGeometry(); g.setIndex(idx);
+  for (const [n, a, s] of [['position', pos, 3], ['part', part, 4], ['q', uv, 2], ['time', time, 2]]) g.setAttribute(n, new THREE.Float32BufferAttribute(a, s));
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: U, side: THREE.DoubleSide, vertexShader: SHAPE + `
+    attribute vec4 part; attribute vec2 q, time; varying vec3 vC; varying vec2 vTime;
+    void main() { vec3 p = surface(part, q), a = surface(part, q + vec2(.02, 0.)) - p, b = surface(part, q + vec2(0., q.y > .5 ? -.02 : .02)) - p, n = cross(a, b);
+      n = dot(n, n) > 1e-16 ? normalize(n) : vec3(0., 1., 0.); if (dot(n, cameraPosition - p) < 0.) n = -n;
+      vC = paint(part, q, n) * .1; vTime = time; gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`,
+    fragmentShader: `uniform float uT; varying vec3 vC; varying vec2 vTime; void main() { if (uT < vTime.x || uT > vTime.y) discard; gl_FragColor = vec4(vC, 1.); }` }));
+  m.frustumCulled = false; scene.add(m); }
+
+// ---------------------------------------------------------------- the bits
+{ const g = new THREE.InstancedBufferGeometry(); g.instanceCount = N;
+  g.setAttribute('position', new THREE.Float32BufferAttribute([-.5, -.5, 0, .5, -.5, 0, .5, .5, 0, -.5, .5, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]);
+  g.setAttribute('part', new THREE.InstancedBufferAttribute(new Float32Array(G.part), 4));
+  g.setAttribute('uvb', uvAttr = new THREE.InstancedBufferAttribute(new Float32Array(G.uv), 4));
+  g.setAttribute('time', new THREE.InstancedBufferAttribute(new Float32Array(G.time), 4)); g.setAttribute('goal', goal);
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, vertexShader: SHAPE + `
+    attribute vec4 part, uvb, time, goal; varying vec3 vC; varying vec2 vAt;
+    void main() {
+      vec2 q = uvb.xy; vec3 p = surface(part, q), a = surface(part, q + vec2(q.x > 0. ? -.02 : .02, 0.)) - p, b = surface(part, q + vec2(0., q.y > .5 ? -.02 : .02)) - p;
+      a *= q.x > 0. ? -1. : 1.; b *= q.y > .5 ? -1. : 1.;
+      a = normalize(a + vec3(1e-7, 0., 0.)); b = normalize(b - a * dot(a, b) + vec3(0., 1e-7, 0.)); vec3 n = cross(a, b); if (dot(n, cameraPosition - p) < 0.) n = -n;
+      if (part.x < .5 && part.w > .5) { a = -a; b = -b; }
+      vec3 col = paint(part, q, n) * 1.75; p += n * .007;
+      // a bit arrives: it climbs up from below and settles into its place
+      float age = uT - time.x, on = sm(0., .25, age), e = pow(1. - clamp(age / .8, 0., 1.), 2.5);
+      p += e * vec3((time.z - .5) * 1.1, -.5 - .9 * time.w, (time.w - .5) * 1.1); col += e * vec3(.5, .25, .35);
+      // a bit leaves: it swirls off the flower and finds its place in the portrait
+      float f = clamp((uT - time.y) / (1.5 + .5 * time.z), 0., 1.), g = f * f * f * (f * (f * 6. - 15.) + 10.), arc = sin(3.14159 * g);
+      vec3 to = vec3(goal.xy, goal.z * .22 - .1), way = mix(p, to, g); float w = 6.283 * time.w + 2.2 * g;
+      p = way + arc * (vec3(cos(w), .35 * sin(w * 1.7), sin(w)) * (.3 + .5 * time.z) + vec3(0., .15, .35));
+      float light = goal.z, wave = exp(-pow((goal.y + 2.2 - (uT - 17.3) * 2.1) * 3.2, 2.));
+      vec3 ink = mix(mix(vec3(.16, .006, .05), vec3(1., .17, .4), sm(0., .5, light)), vec3(1.25, .92, .98), sm(.42, 1., light)) * (.06 + 1.55 * pow(light, 1.25));
+      ink *= 1. + .5 * wave + .07 * sin(uT * 3. + time.z * 40.);
+      ink = mix(vec3(.3, .05, .12) * sm(.96, .9, f), ink, goal.w);
+      col = mix(col, ink, g) ; col *= 1. - .8 * pow(arc, .6);
+      a = normalize(mix(a, vec3(1., 0., 0.), sm(0., .7, g)) + vec3(1e-6)); b = mix(b, vec3(0., 1., 0.), sm(0., .7, g)); b = normalize(b - a * dot(a, b) + vec3(0., 1e-6, 0.));
+      vec2 size = mix(vec2(${CW}, ${CH}) * 1.12, vec2(${(PW / COLS).toFixed(5)}, ${(PH / ROWS).toFixed(5)}) * mix(.95, 1.3, light), g) * on;
+      p += a * position.x * size.x + b * position.y * size.y;
+      vC = col * on; float which = g < .5 ? uvb.z : uvb.w; vAt = vec2((position.x * .62 + .5 + which) * .5, position.y * .86 + .5);
+      gl_Position = projectionMatrix * viewMatrix * vec4(p, 1.); }`,
+    fragmentShader: `uniform sampler2D uAtlas; varying vec3 vC; varying vec2 vAt; void main() { gl_FragColor = vec4(vC * texture2D(uAtlas, vAt).a, 1.); }` }));
+  m.frustumCulled = false; m.renderOrder = 2; scene.add(m); }
+
+// ---------------------------------------------------------------- loose bits falling far behind
+{ const n = 900, c = [], g = new THREE.InstancedBufferGeometry(); g.instanceCount = n; for (let i = 0; i < n; i++) c.push(Math.floor(R() * 46) - 22.5, R(), Math.floor(R() * 46), +(R() < 0.5));
+  g.setAttribute('position', new THREE.Float32BufferAttribute([-.5, -.5, 0, .5, -.5, 0, .5, .5, 0, -.5, .5, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); g.setAttribute('c', new THREE.InstancedBufferAttribute(new Float32Array(c), 4));
+  const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ uniforms: U, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexShader: `uniform float uT; attribute vec4 c; varying vec2 vAt; varying float vA;
+    void main() { float s = .5 + .5 * fract(c.x * .37), y = fract(c.z / 46. - uT * .05 * s + c.x * .137); vA = .06 * (1. - .75 * smoothstep(14., 16., uT)) * smoothstep(0., .3, y) * smoothstep(1., .7, y) * (.4 + c.y); vAt = vec2((position.x * .62 + .5 + c.w) * .5, position.y * .86 + .5);
+      gl_Position = projectionMatrix * viewMatrix * vec4(c.x * .22 + position.x * .07, (y - .5) * 11. - .6 + position.y * .11, -3.5, 1.); }`,
+    fragmentShader: `uniform sampler2D uAtlas; varying vec2 vAt; varying float vA; void main() { gl_FragColor = vec4(vec3(1., .3, .5) * vA * texture2D(uAtlas, vAt).a, 1.); }` }));
+  m.frustumCulled = false; scene.add(m); }
+
+// ---------------------------------------------------------------- camera: [time, look at y, height to fit, width to fit, tilt, turn]
+const SHOTS = [[0, -1.75, 1.7, 1.3, .1, -.35], [3.6, -.75, 3.0, 1.9, .14, -.1], [5.6, .1, 2.7, 2.25, .22, .1], [7.6, .15, 2.8, 2.35, .2, .2], [11.4, -.55, 4.1, 2.6, .26, 0], [13.6, -.1, 3.0, 2.3, .32, -.12], [16.6, 0, PH, PW * .97, 0, .1], [23, 0, PH * .95, PW * .9, 0, -.07]];
+function aim(t) {
+  let i = 0; while (i < SHOTS.length - 2 && t > SHOTS[i + 1][0]) i++;
+  const a = SHOTS[i], b = SHOTS[i + 1], k = sm(a[0], b[0], t), [, y, h, w, tilt, turn] = a.map((v, j) => mix(v, b[j], k)), tan = Math.tan(camera.fov * Math.PI / 360);
+  const room = CODE ? 0.80 : 0.74, d = Math.max(h / room / 2 / tan, w / 2 / tan / camera.aspect), up = (CODE ? 0.085 : 0.05) * d * 2 * tan;      // leaves room for the caption on top
+  camera.position.set(d * Math.sin(turn) * Math.cos(tilt), y + up + d * Math.sin(tilt), d * Math.cos(turn) * Math.cos(tilt)); camera.lookAt(0, y + up, 0);
+}
+
+// ---------------------------------------------------------------- the code panel (a shortened version of this file)
+const SNIPS = [ // [starts, finishes typing, function, state, code]
+[-1, 1.5, 'message', 'encoding', `// she said flowers die.
+const words = 'I love you ';
+
+const bits = [...words]
+  .map((c) => c.charCodeAt(0)
+    .toString(2)
+    .padStart(8, '0'))
+  .join('');
+
+// 'I' -> 01001001`],
+[1.8, 3.7, 'stem', 'growing the stem', `// it starts with a stem
+function stem(u, v) {
+  const a = u * Math.PI;
+  const r = 0.047 * (1.2 - 0.3 * v);
+
+  return path(v).add(
+    r * cos(a), 0, r * sin(a));
+}
+
+// and three leaves that arch and droop
+leaf.y = L * (1.15 * s - droop * s * s);`],
+[4, 7.1, 'petal', 'typing petals', `// 27 petals. each one is a single curve
+function petal(i, k, s, r) {
+  const edge = 1 - 0.5 *
+    (1.25 * s * s - 0.25) ** 2;
+
+  const curl = 1.95653 * r * r *
+    (1.27689 * r - 1) ** 2 * sin(phi);
+
+  const out = r * sin(phi) + curl * cos(phi);
+  const up  = r * cos(phi) - curl * sin(phi);
+  const turn = i * 1.7453 + s;
+  return polar(edge * out, edge * up, turn);
+}`],
+[7.5, 10.4, 'bloom', 'blooming', `// one number opens the whole rose
+const open = smoothstep(7.6, 11.4, t);
+
+for (const petal of rose) {
+  // the outer petals go first
+  const b = smoothstep(0, 1,
+    open * 1.45 - (1 - petal.k) * 0.45);
+
+  petal.phi = mix(closed, opened, b);
+}`],
+[10.9, 13.2, 'typeset', 'in full bloom', `// the petals are not random
+for (const row of petal.rows)
+  for (const place of row) {
+    place.glyph = bits[n++ % bits.length];
+  }
+
+// 01001001 00100000 01101100 01101111
+// I        (space)  l        o
+//
+// pause and read one.`],
+[13.7, 16.5, 'portrait', 'letting go', `// the rose was never the point
+const photo = read('girl.jpg');
+
+for (const cell of photo) {
+  const g = ease((t - bit.leaves) / 1.8);
+
+  bit.position = mix(petal, cell, g);
+  bit.position += swirl * sin(PI * g);
+  bit.light = mix(pink, cell.light, g);
+}
+
+// same bits. different picture.`],
+[17, 19.6, 'you', 'done', `// it was always you
+if (you.smile) {
+  world.light += 1;
+}
+
+while (true) {
+  love(you);
+}`],
+];
+const paintCode = (l) => { const safe = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;'); let out = '', m, last = 0;
+  const re = /(\/\/.*$)|('[^']*'?)|\b(const|let|function|for|of|if|return|while|true)\b|\b([a-zA-Z]+)(?=\()|\b(\d[\d.]*)\b/g;
+  while ((m = re.exec(l))) { out += safe(l.slice(last, m.index)) + `<span class="${m[1] ? 'c' : m[2] ? 's' : m[3] ? 'k' : m[4] ? 'f' : 'd'}">${safe(m[0])}</span>`; last = re.lastIndex; } return out + safe(l.slice(last)); };
+function panel(t) {
+  const s = SNIPS.findLast((x) => t >= x[0]), n = Math.ceil(s[4].length * cl((t - s[0]) / (s[1] - s[0]))), lines = s[4].slice(0, n).split('\n');
+  $('file').innerHTML = `rose.js &gt; <b>${s[2]}()</b>`; $('state').textContent = s[3];
+  $('code').innerHTML = lines.map((l, i) => `<span class="n">${i + 1}</span>${paintCode(l)}${i === lines.length - 1 && (n < s[4].length || t % 1 < 0.55) ? '<span class="cur"></span>' : ''}`).join('\n');
+  let lo = 0, hi = N; while (lo < hi) { const m = (lo + hi) >> 1; born[m] <= t ? lo = m + 1 : hi = m; }
+  const f = Math.min(DUR * FPS, Math.round(t * FPS) + 1), done = Math.round(f / (DUR * FPS) * 24);
+  $('frame').textContent = `frame ${String(f).padStart(3)}/${DUR * FPS}`; $('bar').textContent = '#'.repeat(done) + '-'.repeat(24 - done); $('count').textContent = `${lo.toLocaleString('en')} / ${N.toLocaleString('en')} bits`;
+}
+
+// ---------------------------------------------------------------- one frame
+$('cap').style.top = CODE ? '42px' : '152px'; $('credit').style.top = CODE ? '12px' : '116px';      // clear of Instagram's own buttons
+if (CODE) $('ed').style.display = 'block';
+let shown = null;
+function setTime(t) {
+  U.uT.value = t; U.uOpen.value = sm(BLOOM_T0, BLOOM_T1, t); aim(t);
+  glow.strength = 0.26 + 0.3 * sm(FLY_T0, FLY_T0 + 1.2, t) * (1 - sm(15.6, 17, t)) - 0.12 * sm(15.6, 17, t);
+  const c = CAPTIONS.find((x) => t >= x[0] && t < x[1]), html = c ? c[2] : '';
+  if (html !== shown) $('cap').innerHTML = shown = html;
+  if (c) { const joined = CAPTIONS.some((x) => x[1] === c[0]), next = CAPTIONS.some((x) => x[0] === c[1]), a = c[0] === 0 || joined ? 1 : sm(c[0], c[0] + 0.3, t), b = next ? 1 : 1 - sm(c[1] - 0.25, c[1], t); $('cap').style.opacity = a * b; $('cap').style.transform = `translateY(${(1 - a) * 16}px)`; }
+  if (CODE) panel(t);
+  composer.render();
+}
+function fit() { const h = 1280, s = Math.min(innerWidth / W, innerHeight / h); $('stage').style.cssText = `width:${W}px;height:${h}px;left:${(innerWidth - W * s) / 2}px;top:${(innerHeight - h * s) / 2}px;transform:scale(${s})`; $('view').style.cssText = `width:${W}px;height:${H}px`; }
+fit(); addEventListener('resize', () => { fit(); if (FIXED !== null) setTime(FIXED); });
+
+window.setTime = setTime; window.DUR = DUR; window.bits = N;
+if (RENDER || FIXED !== null) setTime(FIXED ?? 0);
+else { let start = performance.now(); $('replay').onclick = () => { start = performance.now(); };
+  $('pick').onclick = () => $('photo').click();
+  $('photo').onchange = async (e) => { const f = e.target.files[0]; if (!f) return; const url = URL.createObjectURL(f); try { await readPhoto(url); start = performance.now() - 12500; } catch { alert('That file could not be opened as a picture. Try a JPG or PNG.'); } URL.revokeObjectURL(url); };
+  renderer.setAnimationLoop(() => setTime(((performance.now() - start) / 1000) % DUR)); }
+window.reelReady = true;
+</script>
+</body>
+</html>
